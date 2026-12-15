@@ -2,7 +2,7 @@
 
 绿洲想让不同创作者用各自熟悉的引擎造世界，再通过共同的协议，把一个人的出口接到另一个人的入口。后室是这个想法的一次空间实验。
 
-**[后室 Level 0–10 源码、启动与测试](series/backrooms/)** · [参与共创](CONTRIBUTING.md) · [层级出处与作者](series/backrooms/CREDITS.md)
+**[后室 Level 0–10 源码、启动与测试](series/backrooms/)** · [后室代码采用 MIT](series/backrooms/LICENSE) · [参与共创](CONTRIBUTING.md) · [层级出处与作者](series/backrooms/CREDITS.md)
 
 | 我想参与 | 从这里开始 |
 | --- | --- |

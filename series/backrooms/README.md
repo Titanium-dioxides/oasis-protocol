@@ -2,7 +2,9 @@
 
 一套单独运行的 3D 空间测试系列，覆盖 Level 0 到 Level 10。设定来源与取舍见 [逐层档案](CREDITS.md)。
 
-**[完善后室、共建绿洲、创作新世界](../../CONTRIBUTING.md)** · [代码许可范围](LICENSING.md) · [改编署名](CREDITS.md)
+**[完善后室、共建绿洲、创作新世界](../../CONTRIBUTING.md)** · [MIT 许可证](LICENSE) · [代码许可范围](LICENSING.md) · [改编署名](CREDITS.md)
+
+后室原创代码按 MIT 开源。复用代码时请保留版权和许可声明。改编的层级设定、场景与空间设计按 CC BY-SA 3.0 共享。
 
 ## 从源码跑起来
 

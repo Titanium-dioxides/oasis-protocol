@@ -1,5 +1,5 @@
 import {motor} from './motion.js';
-import {listenRuntime} from '../src/runtime-world.js';
+import {listenRuntime} from '../src/runtime-http.js';
 import {spatialRuntime} from '../src/spatial.js';
 import {startMotor} from '../src/ecs-worker.js';
 import {gateway,spatialCommand} from './gateway.js';
