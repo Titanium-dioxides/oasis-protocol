@@ -103,7 +103,7 @@ test('CLI exposes versioned challenge and returns a nonzero exit on mismatch',t=
   const base=mkdtempSync(join(tmpdir(),'oasis-17-'));
   t.after(()=>rmSync(base,{recursive:true,force:true}));
   const file=join(base,'observation.json');
-  assert.equal(cli('--version').stdout.trim(),'1.8.0');
+  assert.equal(cli('--version').stdout.trim(),'1.9.0');
   assert.equal(cli('reference','z-up-pos-x-cm','--out',file).status,0);
   assert.equal(cli('certify',file).status,0);
   const bad=reference('z-up-pos-x-cm','math');

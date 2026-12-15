@@ -1,0 +1,37 @@
+<dialog id="passport" aria-labelledby="passport-heading">
+  <form id="passport-form">
+    <div class="passport-header">
+      <h2 id="passport-heading">旅客身份</h2>
+      <button id="passport-close" type="button" aria-label="关闭身份面板">×</button>
+    </div>
+    <div class="passcard">
+      <svg class="portrait" viewBox="0 0 96 108" aria-hidden="true">
+        <path fill="#d3c9aa" d="M0 0H96V108H0Z"/>
+        <circle cx="48" cy="52" r="41" fill="#f5e8c5"/>
+        <path fill="currentColor" d="M8 108Q9 78 32 75H64Q87 78 88 108Z"/>
+        <path fill="#12292c" opacity=".4" d="M20 108L24 83L32 108H20M76 108L72 83L64 108H76"/>
+        <rect x="36" y="64" width="24" height="20" rx="7" fill="#203336"/>
+        <rect x="22" y="17" width="52" height="58" rx="24" fill="currentColor"/>
+        <rect x="27" y="35" width="42" height="27" rx="12" fill="#192f30"/>
+        <path stroke="#ffda90" stroke-width="4" stroke-linecap="round" d="M38 47H58"/>
+        <path stroke="#ead6af" stroke-width="2" d="M52 92H68M52 96H61"/>
+      </svg>
+      <div><small>OASIS　 /　 旅客证</small><strong id="passport-name">访客</strong><code id="passport-id">本机创建 · 自主管理</code></div>
+    </div>
+    <div id="passport-body" hidden>
+      <label class="nickname">昵称<input id="nickname" required maxlength="18" placeholder="给旅程起个名字" autocomplete="off"></label>
+      <div id="tints" role="group" aria-label="外观配色"></div>
+      <h3>个人背包</h3>
+      <div id="inventory"></div>
+      <h3>世界授权</h3>
+      <p>勾选可在该世界展示的外观与携带的物品。未授权的世界只能看到匿名形象。</p>
+      <div id="permissions"></div>
+      <p id="storage-note">身份密钥仅保存在此浏览器。清除站点数据或更换浏览器后，暂时无法找回此身份。</p>
+    </div>
+    <p id="identity-message" role="status"></p>
+    <div class="passport-actions">
+      <button type="button" id="as-guest" hidden>切换为访客</button>
+      <button type="submit" id="save-identity" disabled>正在读取…</button>
+    </div>
+  </form>
+</dialog>

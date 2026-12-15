@@ -2,12 +2,13 @@ import {callDiscovered,discover,requireThat as check} from '../src/federation.js
 import {negotiate,validate} from '../sdk/interop.js';
 import {address,checkKey} from '../sdk/registry.js';
 import {RUNTIME,localDevice,token,validAssets,validId} from '../src/runtime-world.js';
+import {openPlayers,PLAYER} from '../src/player.js';
 import {protocol} from '../client/spatial.js';
 import {ENGINE_VIEW} from '../src/engine-view.js';
 
 const deviceOf=q=>q.device?validate(q.device,'device'):localDevice(q.engine??'godot');
 const knownError=e=>['SPACE_FULL','SPACE_EXPIRED','STALE_INPUT','ADMISSION'].includes(e.message);
-export function director({keys,peers,start,grants=[],now=Date.now}){
+export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now}){
   check(validAssets(grants)&&Array.isArray(peers)&&peers.length&&peers.length<=64,'FLEET');
   const me={keys,node:'director'},sessions=new Map(),tickets=new Map(),pool=[],events=[];
   const claimed=new Map();
@@ -22,6 +23,8 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
   }
   check(peers.some(p=>p.world===start),'NO_START');
 
+  const worlds=[...new Set(peers.map(p=>p.world))];
+  const players=openPlayers({dir,keys,worlds,grants,rewards,now});
   async function refresh(p){
     if(p.scanning)return p.scanning;
     p.scanning=(async()=>{
@@ -46,7 +49,7 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
   }
   const scan=()=>Promise.all(pool.map(refresh));
   function report(){
-    return {format:RUNTIME,...meter,events:events.slice(),instances:pool.map(p=>{
+    return {format:RUNTIME,identity:PLAYER,...meter,events:events.slice(),instances:pool.map(p=>{
       const {node,world}=p.peer;
       const online=Boolean(p.info&&p.info.expires>Date.now());
       return {node,world,online,pending:p.pending,...(online?{ms:p.ms,...p.info.load,title:p.info.room.title,
@@ -70,7 +73,7 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
   function visible(s,known){
     const {regions,sceneId,level,frame,world,title,near,hint,self,peers}=s.view;
     return {version:protocol,sdk:ENGINE_VIEW,seed:0,sceneId,level,frame,world,title,near,hint,self,peers,
-      seq:s.seq,traveller:s.traveller,assets:s.assets,instance:s.instance.peer.node,
+      seq:s.seq,traveller:s.traveller,assets:s.assets,instance:s.instance.peer.node,identified:Boolean(s.player),
       engine:s.choice.engine,basis:s.choice.basis,...(known===sceneId?{}:{regions})};
   }
   async function assign(s,world,device){
@@ -95,12 +98,13 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
       if(!p.info)continue;
       const {active,slots}=p.info.load;
       if(active+p.pending>=slots){full=true;continue;}
-      const visit=token(),assets=grants.filter(a=>p.info.room.accept.includes(a));
+      const visit=token(),traveller=s.player?token():s.traveller;
+      const {appearance,assets}=players.disclose(s.player,world,p.info.room.accept);
       const place={instance:p,visit};
       p.pending++;
       try{
-        const view=await rpc(p,'join',{visit,traveller:s.traveller,assets,entrance:choice.entrance});
-        check(view.traveller===s.traveller&&JSON.stringify(view.assets)===JSON.stringify(assets)&&
+        const view=await rpc(p,'join',{visit,traveller,appearance,assets,entrance:choice.entrance});
+        check(view.traveller===traveller&&JSON.stringify(view.assets)===JSON.stringify(assets)&&
           view.world===world&&view.sceneId===p.peer.release&&view.regions?.length===1&&view.frame,'BAD_ADMISSION');
         return {...place,choice,view,assets,device,wire:0};
       }catch(e){
@@ -127,10 +131,17 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
   async function transfer(s,edge,device,redeem){
     const prior={instance:s.instance,visit:s.visit};
     const dest=await assign(s,edge.to,device);
+    if(!players.current(s.player)){
+      await release(dest);throw Error('SPACE_EXPIRED');
+    }
+    try{players.award(s.player,edge.to);}
+    catch(e){await release(dest);throw e;}
     const oldSession=s.session;
     Object.assign(s,dest,{last:now()});
     discardTicket(s);
     if(redeem){
+      players.forget(oldSession);
+      s.delegated=true;
       claimed.set(oldSession,now()+30000);
       sessions.delete(oldSession);s.session=token();s.seq=0;sessions.set(s.session,s);
       meter.handovers++;
@@ -155,10 +166,35 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
     const ticket=op==='redeem'?tickets.get(q.code):null;
     if(op==='redeem')check(ticket&&ticket.expires>now(),'HANDOFF_EXPIRED');
     const s=sessions.get(ticket?.session??q.session);
-    check(s&&now()-s.last<30000,'SPACE_EXPIRED');
+    check(s&&players.current(s.player)&&now()-s.last<30000,'SPACE_EXPIRED');
     check(!s.busy,'BUSY');
     s.busy=true;
     try{
+      if(op==='challenge'){
+        check(!s.delegated,'IDENTITY_OWNER');
+        return {...players.challenge(s.session),destinations:worlds.map(world=>{
+          const info=pool.find(p=>p.peer.world===world&&p.info)?.info;
+          return {world,title:info?.room.title??world,accept:info?.room.accept??null};
+        })};
+      }
+      if(op==='wallet'){
+        check(s.player&&!s.delegated,'IDENTITY_OWNER');
+        return players.wallet(s.player);
+      }
+      if(op==='identify'){
+        check(!s.delegated,'IDENTITY_OWNER');
+        const p=s.instance;
+        await refresh(p);
+        check(p.info?.services.includes('present'),'IDENTITY_UNAVAILABLE');
+        const player=players.identify(s.session,q.proof);
+        const {appearance,assets}=players.disclose(player,s.view.world,p.info.room.accept);
+        discardTicket(s);
+        const updated=await rpc(p,'present',{visit:s.visit,frame:s.view.frame,traveller:token(),appearance,assets});
+        check(updated.frame===s.view.frame&&updated.sceneId===s.view.sceneId&&players.current(player),'SPACE_EXPIRED');
+        s.player=player;s.assets=assets;s.view=updated;
+        players.award(player,s.view.world);
+        return {...visible(s),wallet:players.wallet(player)};
+      }
       if(ticket){
         check(ticket.engine===q.engine&&ticket.frame===s.view.frame&&s.view.near===ticket.edge.id,'HANDOFF_MISMATCH');
         // One controller can claim this visit. Keep ownership on the source until admission succeeds.
@@ -168,7 +204,7 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
       }
       if(op==='cancel'){discardTicket(s);return {cancelled:true};}
       if(op==='leave'){
-        sessions.delete(s.session);discardTicket(s);
+        sessions.delete(s.session);discardTicket(s);players.forget(s.session);
         await release(s);return {left:true};
       }
       check(['step','use','handoff'].includes(op)&&Number.isSafeInteger(q.seq)&&q.seq>0,'SPATIAL_INPUT');
@@ -192,14 +228,25 @@ export function director({keys,peers,start,grants=[],now=Date.now}){
     }finally{s.busy=false;}
   }
   function sweep(){
+    players.sweep();
     for(const [id,end] of claimed)if(end<=now())claimed.delete(id);
     for(const [code,t] of tickets)if(t.expires<=now())tickets.delete(code);
-    for(const [key,s] of sessions)if(!s.busy&&now()-s.last>=30000){
-      discardTicket(s);sessions.delete(key);
+    const active=new Set();
+    let writing=false;
+    for(const [key,s] of sessions){
+      if(!s.busy&&(!players.current(s.player)||now()-s.last>=30000)){
+        discardTicket(s);sessions.delete(key);players.forget(key);
+        if(!players.current(s.player))void release(s);
+      }else{
+        if(s.player)active.add(s.player.id);
+        if(s.busy)writing=true;
+      }
     }
+    if(!writing)players.trim(active);
   }
   return {handle,report,scan,sweep,async close(){
     const remaining=[...sessions.values()];sessions.clear();tickets.clear();
     await Promise.all(remaining.map(release));
+    players.close();
   }};
 }

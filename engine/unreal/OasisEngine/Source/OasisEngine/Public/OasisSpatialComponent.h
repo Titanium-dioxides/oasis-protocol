@@ -8,6 +8,8 @@ struct OASISENGINE_API FOasisPose
 {
     GENERATED_BODY()
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString Id;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString DisplayName;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString Tint;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FVector Position = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") float YawDegrees = 0;
 };

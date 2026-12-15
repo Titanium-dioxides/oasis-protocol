@@ -11,7 +11,7 @@ export {startWorld,describeWorld,runtimeKeys,RUNTIME} from '../src/runtime-world
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const files=new Map([
-  ...['genesis.js','genesis.css','architecture.js','spatial.js','movement.js']
+  ...['genesis.js','genesis.css','identity.js','passport.css','architecture.js','spatial.js','movement.js']
     .map(name=>['/'+name,'client/'+name]),
   ...['three.module.min.js','three.core.min.js'].map(name=>['/'+name,'node_modules/three/build/'+name]),
   ['/','client/genesis.html'],['/atlas','atlas/web/runtime.html'],['/runtime-status.js','atlas/web/runtime-status.js']
@@ -22,7 +22,10 @@ function render(path,res){
   let data=readFileSync(resolve(root,file));
   const type=file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript';
   if(path==='/')data=data.toString().replace('<body>','<body data-runtime="1">')
-    .replace('1.6.1','1.8.0').replace('<a href="/journey">旧版旅程与存档 ↗</a>',
+    .replace('</head>','<link rel="stylesheet" href="/passport.css"></head>')
+    .replace('<nav>','<nav><button id="identity-button" aria-label="旅客身份" disabled><i></i><span>旅客身份</span></button>')
+    .replace('</body>',readFileSync(resolve(root,'client/passport.html'),'utf8')+'</body>')
+    .replace('1.6.1','1.9.0').replace('<a href="/journey">旧版旅程与存档 ↗</a>',
       '<button id="handover" hidden>切换到 Godot 原生客户端</button><a href="/atlas" target="_blank" rel="noopener">ATLAS 实例状态 ↗</a>');
   res.writeHead(200,{'content-type':type+'; charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer',
     'content-security-policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"});
@@ -37,7 +40,7 @@ export async function startDirector({port=0,...options}){
     if(req.method==='GET')return render(req.url,res);
     if(req.method!=='POST'||req.url!=='/spatial')throw Error('ENDPOINT');
     return json(await atlas.handle(input));
-  },port);
+  },port).catch(async error=>{await atlas.close();throw error;});
   const timer=setInterval(()=>{atlas.sweep();void atlas.scan();},2000).unref();
   return {url:server.url,atlas,async close(){clearInterval(timer);await server.close();await atlas.close();}};
 }
@@ -73,7 +76,7 @@ export async function launchFleet({file=resolve(root,'examples/runtime/fleet.jso
       });
       peers.push(peer);
     }
-    server=await startDirector({keys,port,peers,start:config.start,grants:config.grants});
+    server=await startDirector({keys,port,peers,start:config.start,grants:config.grants,rewards:config.rewards,dir});
     return {...server,peers,workers,close};
   }catch(e){await close();throw e;}
 }

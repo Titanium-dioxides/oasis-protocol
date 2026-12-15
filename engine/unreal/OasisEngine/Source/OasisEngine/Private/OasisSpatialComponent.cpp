@@ -32,6 +32,8 @@ namespace OasisWire
         double Yaw;
         if (!Point(Obj, Out.Position) || !Obj->TryGetNumberField(TEXT("yaw"), Yaw)) return false;
         Out.Id = Str(Obj, TEXT("id"));
+        Out.DisplayName = Str(Obj,TEXT("name"));
+        Out.Tint = Str(Obj,TEXT("tint"));
         Out.YawDegrees = float(-FMath::RadiansToDegrees(Yaw));
         return true;
     }

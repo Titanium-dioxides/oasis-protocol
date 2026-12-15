@@ -10,7 +10,8 @@ import {ENGINE_VIEW} from './engine-view.js';
 
 export const RUNTIME='oasis-runtime/1.8.0';
 export const token=()=>randomBytes(16).toString('hex');
-const services=['join','move','release'];
+import {validAppearance} from './appearance.js';
+const services=['join','move','release','present'];
 const engineBasis={three:'y-up-neg-z-m',godot:'y-up-neg-z-m',unity:'y-up-pos-z-m',unreal:'z-up-pos-x-cm'};
 export const validId=id=>typeof id==='string'&&/^[a-z][a-z0-9_-]{0,47}$/.test(id);
 const label=s=>typeof s==='string'&&s.trim().length>0&&s.length<=64;
@@ -82,8 +83,8 @@ export function createRoom(spec,{capacity=16,budget=16,cost=1,now=Date.now,ttl=3
     const pose=({x,z,yaw})=>({x,z,yaw});
     const near=doorway(map,p);
     return {sdk:ENGINE_VIEW,version:protocol,sceneId,level:theme,seed:0,frame:p.frame,
-      world:spec.world,title:spec.title,near:near?.id??'',hint:near?.title??'',self:pose(p),
-      peers:[...members.values()].filter(other=>other!==p).map(other=>({id:other.alias,...pose(other)})),
+      world:spec.world,title:spec.title,near:near?.id??'',hint:near?.title??'',self:{...pose(p),...p.appearance},
+      peers:[...members.values()].filter(other=>other!==p).map(other=>({id:other.alias,...pose(other),...other.appearance})),
       ...(known===sceneId?{}:{regions:[region]})};
   }
   function handle(op,input){
@@ -93,18 +94,26 @@ export function createRoom(spec,{capacity=16,budget=16,cost=1,now=Date.now,ttl=3
     let p=members.get(visit);
     if(op==='release'){members.delete(visit);return {left:true};}
     if(op==='join'){
+      check(validAppearance(input.appearance??null),'APPEARANCE');
       check(typeof input.traveller==='string'&&/^[a-f0-9]{32}$/.test(input.traveller)&&validAssets(input.assets)&&
         input.assets.every(a=>spec.accept.includes(a))&&input.entrance==='entry','ADMISSION');
       if(!p){
         check(members.size<slots,'SPACE_FULL');
         p={...spawn,frame:token(),alias:token().slice(0,10),last:now(),axis:[0,0],seq:0,
-          traveller:input.traveller,assets:input.assets};
+          traveller:input.traveller,assets:input.assets,appearance:input.appearance??null};
         members.set(visit,p);
       }
       check(p.traveller===input.traveller,'VISIT');
       return {...snapshot(p),traveller:p.traveller,assets:p.assets};
     }
     check(p,'SPACE_EXPIRED');
+    if(op==='present'){
+      check(validAppearance(input.appearance)&&validAssets(input.assets)&&input.assets.every(a=>spec.accept.includes(a))&&
+        /^[a-f0-9]{32}$/.test(input.traveller)&&input.frame===p.frame,'ADMISSION');
+      p.appearance=input.appearance;p.assets=input.assets;p.traveller=input.traveller;
+      p.alias=token().slice(0,10);
+      return snapshot(p);
+    }
     const {seq,frame,x,z,yaw,known}=input;
     check(op==='move'&&Number.isSafeInteger(seq)&&seq>p.seq&&frame===p.frame&&
       number(x,1)&&number(z,1)&&number(yaw,Math.PI+.001),'STALE_INPUT');

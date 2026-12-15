@@ -4,6 +4,7 @@
     "oasis/compass",
     "oasis/archive-pass"
   ],
+  "rewards": [{"world":"oasis/stillwater","asset":"oasis/tide-glass"}],
   "instances": [
     {
       "node": "archive",

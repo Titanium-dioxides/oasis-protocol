@@ -1,0 +1,37 @@
+#identity-button{display:flex;gap:8px;border-radius:24px;width:auto;padding:0 16px;font-size:14px;background:#1b302f99}
+#identity-button span{white-space:nowrap;text-overflow:ellipsis;max-width:9em;overflow:hidden}
+#identity-button i{width:12px;height:12px;border-radius:50%;border:2px solid #ffeac3;background:var(--tint,#334745)}
+#passport{width:min(482px,94vw);max-height:93dvh;background:#152624fa;border:1px solid #b9c9ac52;padding:0;color:#f9f2e1;box-shadow:0 22px 90px #09140f69;overflow:auto;scrollbar-color:#7f9887 transparent}
+#passport::backdrop{background:#0b19198c;backdrop-filter:blur(4px)}
+#passport form{padding:22px 26px 24px}
+#passport h2{font:600 21px system-ui;margin:0;letter-spacing:.08em}
+#passport button{width:auto;padding:0;border:0}
+#passport .passport-header,#passport .nickname,#passport .passport-actions,#passport #tints,#passport .passcard{display:flex;align-items:center;gap:14px}
+.passport-header{justify-content:space-between;margin-bottom:16px}
+#passport #passport-close{font-size:24px;width:32px;height:32px;border-radius:50%;text-align:center;color:#c3d4cb}
+#passport .passcard{position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(120deg,#f4eacb,#d7c7a0);padding:16px;color:#1c3938;gap:21px;isolation:isolate}
+.passcard:after{position:absolute;right:-100px;bottom:-120px;content:"";width:320px;height:320px;border-radius:50%;z-index:-1;background:repeating-radial-gradient(ellipse at center,transparent 0 7px,#73683f36 7px 8px);transform:scaleX(.6) skew(-20deg)}
+.passcard .portrait{width:82px;height:auto;border-radius:8px;stroke:none;flex-shrink:0}
+.passcard strong{display:block;font-size:23px;line-height:1.5;margin:5px auto;word-break:break-all}
+.passcard code{font-size:12px;user-select:text;word-break:break-all}
+#passport .nickname{margin:18px 0 12px;font-weight:550}
+#passport input[type=text],#nickname{min-width:0;flex:1;border:1px solid #8295846e;border-radius:7px;background:#20332f;padding:10px;color:inherit;font:inherit;user-select:text}
+#tints{margin-left:44px;flex-wrap:wrap}
+#passport #tints button{width:24px;height:24px;border-radius:50%}
+#tints button[aria-pressed=true]{outline:2px solid #f5e9c7;outline-offset:3px}
+#passport h3{font-size:15px;margin:20px 0 8px}
+#passport p{font-size:12px;color:#b5c8bb;line-height:1.6;margin:6px 0 10px}
+#inventory{display:flex;flex-wrap:wrap;gap:7px}
+#inventory span{padding:5px 9px;border-radius:6px;border:1px solid #a3cdad52;background:#23403c;color:#cfecdc;font-size:13px}
+#inventory span.locked{color:#a7aea0;background:transparent;border-style:dashed;font-size:12px}
+#permissions fieldset{margin:6px 0 11px;padding:9px 12px;border:1px solid #b8ceb53a;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px 13px}
+#permissions legend{font-size:13px;padding:0 6px;color:#e8d8af}
+#permissions label{display:flex;gap:5px;align-items:center;cursor:pointer;font-size:13px}
+#permissions input{accent-color:#86d7af;width:15px;height:15px;margin:0}
+#passport .passport-actions{justify-content:flex-end;margin-top:12px;gap:24px}
+#passport #identity-message{color:#f0c389}
+#passport #save-identity{background:#e5d7b4;border-radius:7px;padding:12px 22px;color:#19302d;text-align:center;font-weight:600;flex:1}
+#passport #as-guest{color:#c6d5c8}
+#passport button:disabled{opacity:.55}
+@media(max-width:600px){#identity-button{padding:0 10px}#identity-button span{max-width:4em}#passport form{padding:16px}#passport .passcard{gap:12px}#tints{margin:0}#passport .portrait{width:68px}}
+@media(max-width:415px){#identity-button span{display:none}.brand{letter-spacing:.1em}}

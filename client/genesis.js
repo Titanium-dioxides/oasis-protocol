@@ -19,7 +19,26 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.85?84:70;camera.updateProjectionMatrix();
 }
-const stop=bindMovement($('joystick'),()=>!!session&&!change&&!panel.open,(x,z)=>{movement=[x,z];lastSync=-Infinity;});
+let identity,identityBusy=false;
+const stop=bindMovement($('joystick'),()=>!!session&&!change&&!panel.open&&!identity?.open(),(x,z)=>{movement=[x,z];lastSync=-Infinity;});
+if(document.body.dataset.runtime){
+  const {passport}=await import('./identity.js');
+  identity=passport({stop,notice:note,apply(data){
+    receive(data);
+    $('guide').textContent='在门前按 E 穿越。已携带 '+(data.assets.join('、')||'0 件物品')+'。';
+  },async request(op,extra={}){
+    if(!session||change||identityBusy)throw Error('BUSY');
+    identityBusy=true;
+    try{
+      while(pending)await new Promise(ok=>setTimeout(ok,20));
+      const r=await fetch('/spatial',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({version:protocol,op,session,...extra}),signal:AbortSignal.timeout(5000)});
+      const data=await r.json();
+      if(!r.ok)throw Error(data.error);
+      return data;
+    }finally{identityBusy=false;}
+  }});
+}
 function direction(){
   const [x,z]=movement;
   return [x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];
@@ -41,7 +60,7 @@ function stepSound(){
 function clearPeers(){
   for(const {model} of others.values()){
     model.removeFromParent();
-    model.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
+    model.traverse(m=>{if(!m.isSprite)m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();});
   }
   others.clear();
 }
@@ -72,7 +91,7 @@ function receive(data){
       $('place').textContent=data.title;
       $('english').textContent=data.world.toUpperCase();
       $('tag').textContent='ATLAS   /   '+data.instance;
-      $('guide').textContent='在门前按 E 穿越。当前世界已接收 '+data.assets.join('、')+'。';
+      $('guide').textContent='在门前按 E 穿越。'+(data.assets.length?'当前世界已接收 '+data.assets.join('、')+'。':'没有向该世界共享物品。');
       $('assist').hidden=true;
       document.title='OASIS · '+data.title;
     }
@@ -96,7 +115,7 @@ function receive(data){
   if(data.peers.some(p=>!others.has(p.id))||data.peers.length!==others.size){
     clearPeers();
     for(const p of data.peers){
-      const model=avatar();room.scene.add(model);model.position.set(p.x,0,p.z);
+      const model=avatar(p.tint,p.name);room.scene.add(model);model.position.set(p.x,0,p.z);
       others.set(p.id,{model,target:p});
     }
   }
@@ -104,7 +123,8 @@ function receive(data){
   canvas.dataset.peers=others.size;
 }
 async function sync(op,extra={}){
-  if(pending||change&&op==='step')return;
+  if(pending||identityBusy||change&&op==='step')return;
+  let entered=false;
   pending=true;lastSync=performance.now();
   const [x,z]=direction();
   const sent=performance.now();
@@ -119,19 +139,26 @@ async function sync(op,extra={}){
       const local=['localhost','127.0.0.1'].includes(location.hostname);
       location.assign(local?'http://127.0.0.1:4188/creator/':data.href);return;
     }
-    if(data.session){session=data.session;$('notice').hidden=true;}
+    if(data.session){entered=true;session=data.session;$('notice').hidden=true;}
     if(state?.frame===data.frame&&state.seed===data.seed)walk(map,data.self,x,z,(performance.now()-sent)/2000);
     receive(data);
   }catch(err){
-    if(err.message==='SPACE_EXPIRED'){session=null;stop();note('临时空间已回收，正在进入新空间…');}
+    if(err.message==='SPACE_EXPIRED'){
+      session=null;stop();
+      if(identity){identity.reset();$('identity-button').disabled=true;$('passport').close();}
+      note('临时空间已回收，正在进入新空间…');}
     else if(err.message==='TOO_FAR')note('再靠近门一点');
     else if(err.message==='WORLD_OFFLINE')note('世界暂时离线，稍后再试');
     else if(err.message==='SPACE_FULL')note('空间暂时已满，请稍后再试');
     else{note('空间连接中断，正在重新连接…');console.warn(err);}
   }finally{pending=false;}
+  if(entered&&identity){
+    await identity.resume();
+    $('identity-button').disabled=false;
+  }
 }
 async function cross(assist=false){
-  if(change||!session||!assist&&!door)return;
+  if(change||identityBusy||!session||!assist&&!door)return;
   const id=door?.id;
   change=true;stop();panel.close();document.body.classList.add('changing');
   while(pending)await new Promise(resolve=>setTimeout(resolve,30));
@@ -218,6 +245,7 @@ if($('handover'))$('handover').onclick=async()=>{
       const r=await request({op:'watch'});
       if(r.state==='claimed'){
         finished=true;session=null;panel.close();guide.replaceChildren();
+        identity?.reset();$('identity-button').disabled=true;
         note('已进入 Godot 原生客户端。刷新网页可开始新的旅程。',0);
         break;
       }
@@ -239,7 +267,7 @@ $('sound').onclick=async()=>{
 $('expand').hidden=!document.fullscreenEnabled;
 $('expand').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();};
 window.addEventListener('keydown',e=>{
-  if(e.repeat||panel.open)return;
+  if(e.repeat||panel.open||identity?.open())return;
   if(e.code==='KeyE')cross();
   if(e.code==='Escape'&&!document.fullscreenElement)$('menu').click();
 });

@@ -16,7 +16,8 @@
   },
   "accept": [
     "oasis/compass",
-    "oasis/archive-pass"
+    "oasis/archive-pass",
+    "oasis/tide-glass"
   ],
   "blocks": [
     {

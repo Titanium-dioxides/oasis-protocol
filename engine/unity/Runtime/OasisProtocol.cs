@@ -9,11 +9,11 @@ namespace Oasis
         public string key; public float x,z,w,d,h; public bool bounded;
         public Block[] blocks; public Door[] doors;
     }
-    [Serializable] public class Pose { public float x,z,yaw; public string id; }
+    [Serializable] public class Pose { public float x,z,yaw; public string id,name,tint; }
     [Serializable] public class Snapshot {
         public string sdk,version,frame,sceneId,near,hint,href,world,title,instance,traveller,engine;
         public string[] assets;
-        public int level; public long seq;
+        public int level; public long seq; public bool identified;
         public Pose self; public Pose[] peers; public Region[] regions;
     }
     [Serializable] public class Reply : Snapshot { public string session,error; public bool left; }

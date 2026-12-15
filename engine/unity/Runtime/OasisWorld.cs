@@ -83,6 +83,11 @@ namespace Oasis
                     guest=GameObject.CreatePrimitive(PrimitiveType.Capsule).transform;
                     guest.SetParent(transform,false);guest.localScale=new Vector3(.5f,.9f,.5f);
                     guest.GetComponent<Collider>().enabled=false;
+                    if(!string.IsNullOrEmpty(p.tint)&&ColorUtility.TryParseHtmlString(p.tint,out var color)){
+                        var props=new MaterialPropertyBlock();
+                        props.SetColor("_Color",color);props.SetColor("_BaseColor",color);
+                        guest.GetComponent<Renderer>().SetPropertyBlock(props);
+                    }
                     guests.Add(p.id,guest);
                 }
                 guest.position=Pos(p.x,p.z)+Vector3.up*.9f;

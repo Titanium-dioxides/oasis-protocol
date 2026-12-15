@@ -8,7 +8,7 @@ import {buildEngine,initEngine} from './engine-build.js';
 import {engineIdentity,serveEngine,installEngine} from './engine-host.js';
 import {launch} from '../src/launch.js';
 
-const help=`OASIS Engine SDK 1.8.0
+const help=`OASIS Engine SDK 1.9.0
   oasis-engine challenge <basis> [--out file]
   oasis-engine reference <basis> [--out file]
   oasis-engine certify <observations.json> [--out file]
@@ -27,7 +27,7 @@ async function main(){
   const {values:v,positionals:[cmd,src,...rest]}=parseArgs({allowPositionals:true,
     options:{...Object.fromEntries(['id','out','editor','data','port','parent','url','peer','host','device','entrance','basis'].map(k=>[k,{type:'string'}])),
       help:{type:'boolean'},version:{type:'boolean'}}});
-  if(v.version)return console.log('1.8.0');
+  if(v.version)return console.log('1.9.0');
   if(v.help||!cmd||cmd==='help')return console.log(help);
   if(rest.length||(!src&&cmd!=='identity'))throw Error(help);
   if(['challenge','reference','certify','probe'].includes(cmd)){
@@ -73,7 +73,7 @@ async function main(){
     }
     default:throw Error(help);
   }
-  console.log('OASIS Engine 1.8.0',service.url?service.url+'/journey':service.descriptor.url);
+  console.log('OASIS Engine 1.9.0',service.url?service.url+'/journey':service.descriptor.url);
   process.once('SIGINT',service.close);process.once('SIGTERM',service.close);
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});

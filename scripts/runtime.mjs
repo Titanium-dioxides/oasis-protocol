@@ -23,6 +23,17 @@ try{
   page.setDefaultTimeout(18000);
   await page.goto(url);
   await page.waitForSelector('#space[data-world="oasis/afterglow"]');
+  const withIdentity=process.argv.includes('--identity');
+  if(withIdentity){
+    await page.click('#identity-button');
+    await page.fill('#nickname','远汐');
+    await page.getByLabel('深海蓝').click();
+    const archive=page.locator('fieldset').filter({hasText:'余晖档案馆'});
+    await archive.getByLabel('昵称与外观').check();
+    await archive.getByLabel('指南针').check();
+    await page.click('#save-identity');
+    await page.waitForFunction(()=>document.querySelector('#identity-button').textContent==='远汐');
+  }
   async function approach(){
     await page.keyboard.down('w');
     try{await page.waitForSelector('#action:visible');}
@@ -47,10 +58,11 @@ try{
   const [status]=await done;
   assert.equal(status,0,log);
   assert.match(log,/OASIS_HANDOVER_OK/);
+  if(withIdentity)assert.match(log,/OASIS_PLAYER_OK/);
   await page.getByText('已进入 Godot 原生客户端。',{exact:false}).waitFor();
   await page.goto(url+'/atlas');
   await page.waitForFunction(()=>document.querySelectorAll('article').length===3);
-  await page.waitForFunction(()=>document.querySelector('#summary').textContent.includes('1 次跨客户端交接'));
+  await page.waitForFunction(()=>/[1-9]\d* 次跨客户端交接/.test(document.querySelector('#summary').textContent));
   if(process.env.RUNTIME_SHOT)await page.screenshot({path:process.env.RUNTIME_SHOT,fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS Three.js → Godot, ownership switched, movement and leave confirmed. ATLAS reports 3 instances.');

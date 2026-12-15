@@ -7,7 +7,7 @@ import {once} from 'node:events';
 import {json,save} from './package.js';
 import {startWorld,runtimeKeys,describeWorld,launchFleet} from './world-runtime.js';
 
-const help=`OASIS World Runtime 1.8.0
+const help=`OASIS World Runtime 1.9.0
   oasis-runtime demo [--port 4186] [--data dir]
   oasis-runtime validate <world.json>
   oasis-runtime identity --data dir --out director.json
@@ -25,7 +25,7 @@ async function main(){
     process.send(world.peer);
     return;
   }
-  if(process.argv[2]==='--version')return console.log('1.8.0');
+  if(process.argv[2]==='--version')return console.log('1.9.0');
   const {values:v,positionals:[cmd,file,...rest]}=parseArgs({allowPositionals:true,options:
     Object.fromEntries(['node','data','out','director','port','capacity','budget','cost'].map(k=>[k,{type:'string'}]))});
   if(!cmd||cmd==='help')return console.log(help);
@@ -36,7 +36,7 @@ async function main(){
   let service;
   if(cmd==='demo'||(cmd==='run'&&file)){
     service=await launchFleet({dir,port,file:cmd==='demo'?undefined:resolve(file)});
-    console.log('OASIS World Runtime 1.8.0   '+service.url+'   ATLAS '+service.url+'/atlas');
+    console.log('OASIS World Runtime 1.9.0   '+service.url+'   ATLAS '+service.url+'/atlas');
   }else if(cmd==='serve'&&file&&v.node&&v.director&&v.out&&v.port){
     service=await worker({dir,port,node:v.node,spec:file,director:json(v.director).publicKey,
       capacity:Number(v.capacity??16),budget:Number(v.budget??16),cost:Number(v.cost??1)});

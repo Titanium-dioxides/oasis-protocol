@@ -30,7 +30,7 @@ for i in {1..20}; do
   if [[ $listeners == 127.0.0.1:4173 ]] && "$app/bin/node" "$app/deploy/check.mjs"; then
     systemctl is-active --quiet oasis-test.service
     systemctl enable oasis-test.service
-    echo 'OASIS 1.8.0 listening on 127.0.0.1:4173'
+    echo 'OASIS 1.9.0 listening on 127.0.0.1:4173'
     exit 0
   fi
   sleep 1

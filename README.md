@@ -1,5 +1,11 @@
 # OASIS Protocol · 绿洲协议
 
+## [OASIS v1.9.0 · Universal Identity 统一身份](docs/IDENTITY.md)
+
+使用 Node.js 22.13 或更新版本，在源码目录执行 `npm ci --ignore-scripts` 和 `npm run identity`。打开[本机试玩](http://127.0.0.1:4187/)，点右上角「旅客身份」，自行决定向每个世界展示的昵称、外观和物品。到访无潮庭院领取「潮汐琉璃」，回到档案馆试试携带授权。浏览器本机密钥暂不支持找回。
+
+[身份与背包开发手册](docs/IDENTITY.md) · [玩家 SDK](sdk/identity.js) · [ATLAS 实例状态](http://127.0.0.1:4187/atlas)
+
 ## [OASIS v1.8.0 · World Runtime](docs/WORLD-RUNTIME.md)
 
 在源码目录执行 `npm ci --ignore-scripts` 和 `npm run runtime`，访问[独立世界试玩](http://127.0.0.1:4186/)和 [ATLAS 实例状态](http://127.0.0.1:4186/atlas)。本地示例为余晖档案馆、无潮庭院两个世界，共三个独立进程。沿中轴向前走到门前，按 E 穿越。跨引擎交接、实例配置和资产授权见[开发手册](docs/WORLD-RUNTIME.md)。

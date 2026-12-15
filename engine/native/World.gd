@@ -87,7 +87,7 @@ func _ready():
     var dot = Label.new()
     hud(dot,Vector2(571,341),20)
     dot.text = "·"
-    title.text = "OASIS     /     1.8.0"
+    title.text = "OASIS     /     1.9.0"
     status.text = "正在连接 " + url
     if offline:
         set_process(false)
@@ -207,9 +207,15 @@ func receive(result, code, _headers, bytes):
         claim_id = data.traveller
     apply_snapshot(data)
     if claim_test:
-        if data.traveller != claim_id or data.world != "oasis/afterglow" or data.assets != ["oasis/compass","oasis/archive-pass"]:
+        var identified = data.get("identified",false)
+        var expected = ["oasis/compass"] if identified else ["oasis/compass","oasis/archive-pass"]
+        if data.traveller != claim_id or data.world != "oasis/afterglow" or data.assets != expected:
             failed("Unexpected destination")
+        elif identified and (data.self.get("name") != "远汐" or data.self.get("tint") != "#627cc2" or data.has("wallet")):
+            failed("Unexpected identity disclosure")
         elif data.self.z < 5.2:
+            if identified:
+                print("OASIS_PLAYER_OK")
             closing = true
 
 func apply_snapshot(data: Dictionary):
@@ -276,6 +282,8 @@ func apply_snapshot(data: Dictionary):
         title.text = "OASIS     /     LEVEL 0%d     %s" % [level,TITLES[level]]
         if data.has("world"):
             title.text = "OASIS     /     "+data.title+"     ·     "+data.instance
+            if data.self.has("name"):
+                title.text += "     /     "+data.self.name
         print("LEVEL ",level,"  regions ",regions.size())
     var visible_ids = {}
     for p in data.peers:
@@ -285,9 +293,16 @@ func apply_snapshot(data: Dictionary):
             avatar.mesh.radius = 0.25
             avatar.mesh.height = 1.8
             var mat = StandardMaterial3D.new()
-            mat.albedo_color = Color("38504b")
+            mat.albedo_color = Color(p.get("tint","38504b"))
             avatar.material_override = mat
             add_child(avatar)
+            if p.has("name"):
+                var tag = Label3D.new()
+                tag.text = p.name
+                tag.font_size = 32
+                tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+                tag.position.y = 1.2
+                avatar.add_child(tag)
             peers[p.id] = avatar
         peers[p.id].position = Vector3(p.x,0.9,p.z)
         peers[p.id].rotation.y = p.yaw

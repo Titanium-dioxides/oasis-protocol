@@ -1,7 +1,7 @@
 {
   "name": "oasis-creator-sdk",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Build, validate and host independent OASIS creator worlds",
   "type": "module",
   "engines": {
@@ -10,6 +10,10 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "demo": "node src/cli.js examples/fogharbor.json",
+    "identity": "node sdk/runtime-cli.js demo --port 4187 --data .oasis-runtime/identity19",
+    "test:identity": "node --test test/identity19.test.js",
+    "test:identity:web": "node scripts/identity.mjs",
+    "test:identity:godot": "node scripts/runtime.mjs --identity",
     "runtime": "node sdk/runtime-cli.js demo",
     "test:runtime": "node --test test/runtime18.test.js",
     "test:handover": "node scripts/runtime.mjs",
@@ -52,7 +56,7 @@
     "scripts/atlas.mjs", "scripts/movement.mjs", "docs/ATLAS.md", "sdk/*.js",
     "src/*.js",
     "test/interop.test.js", "schema/interop.schema.json", "docs/ENGINE-INTEROP.md", "examples/interop/*", "scripts/interop-godot.mjs",
-    "client/*.js",
+    "client/*.js", "client/passport.css", "client/passport.html", "scripts/identity.mjs", "test/identity19.test.js", "docs/IDENTITY.md",
     "client/genesis.html", "client/genesis.css", "scripts/spatial.mjs", "docs/SPATIAL.md",
     "client/index.html",
     "client/style.css",

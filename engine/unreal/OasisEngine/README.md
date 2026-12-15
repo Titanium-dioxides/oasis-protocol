@@ -1,4 +1,4 @@
-# OASIS Engine Plugin · 1.8.0
+# OASIS Engine Plugin · 1.9.0
 
 目标为 UE 5.4+ C++ 桌面工程。把整个 OasisEngine 目录放入项目 Plugins 下，重新生成工程文件、编译 Editor 目标并启用模块。在 SDK 根目录运行 npm start。参考 [Unreal 插件](https://dev.epicgames.com/documentation/en-us/unreal-engine/plugins-in-unreal-engine) 和 [HTTP](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/HTTP/FHttpModule)。
 
