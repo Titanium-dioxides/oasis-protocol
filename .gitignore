@@ -1,0 +1,7 @@
+node_modules/
+drafts/
+.env
+.env.*
+*.log
+*.bundle
+*.zip

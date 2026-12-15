@@ -1,0 +1,17 @@
+{
+  "name": "oasis-protocol",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Portable world snapshots, event replay and dialogue adapters",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.js examples/fogharbor.json"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
+}

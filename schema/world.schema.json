@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OASIS world package 0.1.0",
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "const": "oasis/0.1.0"
+    },
+    "world": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "credits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/author"
+      },
+      "minItems": 1
+    },
+    "usage": {
+      "$ref": "#/$defs/usage"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "minItems": 1
+    },
+    "snapshot": {
+      "$ref": "#/$defs/snapshot"
+    },
+    "editors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}@[1-9][0-9]{0,8}$"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "actions": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/action"
+          },
+          "minProperties": 1
+        }
+      },
+      "required": [
+        "id",
+        "by",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/capability"
+      },
+      "minItems": 0
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/branch"
+      },
+      "minItems": 1
+    },
+    "films": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/film"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "protocol",
+    "world",
+    "credits",
+    "usage",
+    "entries",
+    "snapshot",
+    "editors",
+    "rules",
+    "capabilities",
+    "branches",
+    "films"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "author": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contribution": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contribution"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999999
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "kind",
+        "name",
+        "by"
+      ],
+      "additionalProperties": false
+    },
+    "scalar": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}@0$"
+        },
+        "work": {
+          "type": "string",
+          "minLength": 1
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}@[1-9][0-9]{0,8}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "state": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/scalar"
+          },
+          "minProperties": 1
+        }
+      },
+      "required": [
+        "id",
+        "work",
+        "by",
+        "refs",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "actor": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "when": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/scalar"
+          },
+          "minProperties": 0
+        },
+        "set": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/scalar"
+          },
+          "minProperties": 1
+        }
+      },
+      "required": [
+        "actor",
+        "when",
+        "set"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999999
+        },
+        "actor": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}@[1-9][0-9]{0,8}$"
+        },
+        "status": {
+          "const": "accepted"
+        },
+        "accepted_by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        }
+      },
+      "required": [
+        "id",
+        "base",
+        "actor",
+        "action",
+        "rule",
+        "status",
+        "accepted_by"
+      ],
+      "additionalProperties": false
+    },
+    "branch": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}@(0|[1-9][0-9]{0,8})$"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "string",
+          "minLength": 1
+        },
+        "emotion": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "line",
+        "emotion"
+      ],
+      "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}@[1-9][0-9]{0,8}$"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "provides": {
+          "const": "character.dialogue/1"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "writes": {
+          "const": []
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "fallback": {
+          "$ref": "#/$defs/output"
+        }
+      },
+      "required": [
+        "id",
+        "by",
+        "provides",
+        "reads",
+        "writes",
+        "timeout_ms",
+        "fallback"
+      ],
+      "additionalProperties": false
+    },
+    "film": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}@(0|[1-9][0-9]{0,8})$"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "shot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "new_detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "const": "draft"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "shot",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "allowed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "requires_review": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "unlisted": {
+          "const": "requires_review"
+        }
+      },
+      "required": [
+        "allowed",
+        "requires_review",
+        "unlisted"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

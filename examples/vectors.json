@@ -1,0 +1,39 @@
+{
+  "audition": {
+    "capability": "performance@1",
+    "at": "common@0",
+    "input": {
+      "character": "clerk@1",
+      "facts": {
+        "service": "closed",
+        "signal": "off",
+        "key_owner": "traveler"
+      },
+      "utterance": "今晚会有车吗？"
+    },
+    "sample_outputs": [
+      {
+        "line": "等蓝灯亮了，再问我一次。",
+        "emotion": "quiet"
+      },
+      {
+        "line": "你手里的钥匙，比我更清楚。",
+        "emotion": "wistful"
+      }
+    ]
+  },
+  "states": {
+    "reopened@1": {
+      "service": "open",
+      "signal": "blue",
+      "key_owner": "clerk",
+      "choice": "returned"
+    },
+    "tide@1": {
+      "service": "closed",
+      "signal": "off",
+      "key_owner": "traveler",
+      "choice": "kept"
+    }
+  }
+}
