@@ -4,11 +4,11 @@
 
 让一部电影的结尾成为游戏的起点，再让游戏中的一次选择成为下一部电影的开场。
 
-## [v1.6.0 · Spatial Genesis 空间创生](docs/SPATIAL.md)
+## [v1.6.1 · Spatial Genesis 空间创生](docs/SPATIAL.md)
 
 使用 Node.js 22.13 或更新版本运行 `npm ci --ignore-scripts` 和 `npm start`，进入[初始空间](http://127.0.0.1:4173/)。WASD 或摇杆行走，拖动转身，在门前按 E 或点提示。入口采用 Three.js，需要 WebGL 2。无需构建 Godot 即可体验新空间。
 
-- Level 0 使用局部生成的房间。穿过前门继续探索，遇见别人后可在 12 秒内跟随进入下一间。失散后没有定位或重连入口。
+- Level 0 可以持续行走，向任意方向探索。附近九块区域随移动更新，远离后原路可能改变。两人可在探索途中相遇。失散后没有定位或重连入口。
 - Level 1 是[固定的交汇层](http://127.0.0.1:4173/#concourse)。可从 Level 0 的绿门或右上角菜单进入。正门通往 Level 2 静水浴场。右门前往创作者中心，本地需另行运行 `npm run hub`。
 - 运行 `npm test` 和 `npm run test:spatial` 验证规则与双人交互。详见[空间协议和限制](docs/SPATIAL.md)。
 

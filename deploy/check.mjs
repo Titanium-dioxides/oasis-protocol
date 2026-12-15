@@ -20,7 +20,7 @@ for (const file of ['journey','genesis.js','architecture.js','spatial.js','genes
 }
 const spatial=async input=>(await get('/spatial',{
   method:'POST',headers:{origin,'content-type':'application/json'},
-  body:JSON.stringify({version:'oasis-spatial/1.6.0',...input})
+  body:JSON.stringify({version:'oasis-spatial/1.6.1',...input})
 })).json();
 const spawn=await spatial({op:'enter',level:0});
 assert.equal(spawn.level,0);

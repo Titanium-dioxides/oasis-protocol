@@ -1,6 +1,10 @@
 # OASIS 测试服务器
 
-## 当前测试服 · OASIS Spatial Genesis 1.6.0
+## 当前测试服 · OASIS Spatial Genesis 1.6.1
+
+游戏、网关和管理台通过 96-stream.conf 使用 /opt/oasis-stream-1.6.1。升级时同步更新入口脚本、空间协议和宿主，已有浏览器需刷新。移除三个 96-stream.conf 并重载单元后，按游戏、管理台、网关顺序重启即可退回上一版。
+
+## 上一版本 · OASIS Spatial Genesis 1.6.0
 
 游戏、网关和管理台使用各自的 95-genesis.conf，指向 /opt/oasis-genesis-1.6.0。网关提供新首页、/spatial、/journey 和 /creator/，管理台仍仅在本机。空间状态驻留内存，重启宿主会结束临时会话。切换前备份游戏和管理台数据。要回退到前版，撤下三个 95-genesis.conf，重新加载 systemd，先重启游戏再重启管理台和网关。见[空间协议](../docs/SPATIAL.md)。
 

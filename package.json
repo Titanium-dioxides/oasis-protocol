@@ -1,7 +1,7 @@
 {
   "name": "oasis-creator-sdk",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Build, validate and host independent OASIS creator worlds",
   "type": "module",
   "engines": {

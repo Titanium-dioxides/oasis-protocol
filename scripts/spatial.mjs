@@ -34,7 +34,7 @@ try{
     await page.waitForTimeout(500);
   }
   async function through(page,name){
-    await forward(page,name==='继续探索'?-8.9:-11.9);
+    await forward(page,-11.9);
     const prompt=page.locator('#action');
     await prompt.waitFor();
     assert((await prompt.innerText()).includes(name));
@@ -46,9 +46,40 @@ try{
   }
   a=await visit();await shot(a,'empty');b=await visit();
   await peers(a,0);await peers(b,0);
-  await through(a,'继续探索');await forward(a,4.6);
+  // One uninterrupted press, no door input, loading overlay or layer transition.
+  const samples=[];
+  a.on('response',async response=>{
+    if(response.url().endsWith('/spatial')&&response.ok()){
+      const s=await response.json().catch(()=>null);
+      if(s?.level===0)samples.push(s);
+    }
+  });
+  await a.keyboard.down('w');
+  try{
+    await a.waitForFunction(()=>Number(document.querySelector('#space').dataset.crossings)>=4,null,{timeout:85000});
+  }finally{await a.keyboard.up('w');}
+  await a.waitForTimeout(550);
+  assert.equal(new Set(samples.map(s=>s.frame)).size,1);
+  const centers=[...new Set(samples.map(s=>s.seed))];
+  assert(centers.length>=5);
+  let distance=0;
+  for(let i=1;i<samples.length;i++){
+    const before=samples[i-1],after=samples[i];
+    assert.equal(after.tiles.length,9);
+    if(before.seed!==after.seed){
+      assert.equal(before.tiles[1],after.seed);
+      assert.equal(before.tiles.filter(id=>after.tiles.includes(id)).length,6);
+      distance+=24;
+    }
+    distance+=before.self.z-after.self.z;
+  }
+  assert(distance>81);
+  console.log('Continuous walk',distance.toFixed(1),'metres, regions',centers.length);
+  await shot(a,'beyond');
   if(!live){
-    await through(b,'继续探索');
+    await b.keyboard.down('w');
+    try{await b.waitForSelector('#space[data-peers="1"]',{timeout:85000});}
+    finally{await b.keyboard.up('w');}
     await peers(a,1);await peers(b,1);
     await shot(b,'encounter');
     console.log('Two independent browsers encountered one another');

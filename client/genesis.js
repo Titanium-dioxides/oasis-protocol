@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js';
-import {protocol,layout,walk,doorway} from './spatial.js';
-import {build,avatar} from './architecture.js';
+import {protocol,layout,walk,doorway,span,offsets} from './spatial.js';
+import {build,avatar,stream} from './architecture.js';
 import {bindMovement} from './movement.js';
 
 const $=id=>document.getElementById(id);
@@ -49,20 +49,38 @@ function receive(data){
   const switched=data.frame!==state?.frame;
   if(switched){
     clearPeers();room?.dispose();
-    map=layout(data.level,data.seed,data.previous);room=build(map,data.seed);
+    map=layout(data.level,data.seed);
+    room=data.level?build(map,data.seed):stream();
+    room.update?.(data.tiles);
+    camera.far=75;camera.updateProjectionMatrix();
+    canvas.dataset.crossings='0';
     Object.assign(self,data.self);correction=[0,0];yaw=data.self.yaw;pitch=0;
     const [title,english]=names[data.level];
     $('place').textContent=title;$('english').textContent=english;
     $('tag').textContent='LEVEL 0'+data.level;
     document.title='OASIS · '+title;
     $('guide').textContent=[
-      '正前方的门通向下一个房间，左侧绿门通向交汇层。回头路只保留一间。遇见同行者后，请在 12 秒内穿过同一扇门。',
+      '沿空隙向任何方向走，空间会不断延伸。附近的路可以折返，远去的路会改变。绿色双门通向交汇层。',
       '固定的公共空间。左门返回初始空间，中门前往静水浴场，右门通向创作者中心。',
       '这片水域有固定的边界。穿过对面的门，回到交汇层。'
     ][data.level];
     $('assist').textContent=data.level===1?'返回初始空间':'前往交汇层';
     canvas.dataset.level=data.level;
-  }else correction=[data.self.x-self.x,data.self.z-self.z];
+  }else{
+    if(data.level===0&&data.seed!==state.seed){
+      // A retained tile tells us precisely how the local origin moved.
+      const kept=data.tiles.findIndex(id=>state.tiles.includes(id));
+      if(kept>=0){
+        const old=offsets[state.tiles.indexOf(data.tiles[kept])],next=offsets[kept];
+        const dx=(next.x-old.x)*span,dz=(next.z-old.z)*span;
+        self.x+=dx;self.z+=dz;
+        for(const {model} of others.values()){model.position.x+=dx;model.position.z+=dz;}
+      }else Object.assign(self,data.self);
+      map=layout(0,data.seed);room.update(data.tiles);
+      canvas.dataset.crossings=String(Number(canvas.dataset.crossings)+1);
+    }
+    correction=[data.self.x-self.x,data.self.z-self.z];
+  }
   state=data;
   if(data.peers.some(p=>!others.has(p.id))||data.peers.length!==others.size){
     clearPeers();
@@ -90,7 +108,7 @@ async function sync(op,extra={}){
       location.assign(local?'http://127.0.0.1:4188/creator/':data.href);return;
     }
     if(data.session){session=data.session;$('notice').hidden=true;}
-    if(state?.frame===data.frame)walk(map,data.self,x,z,(performance.now()-sent)/2000);
+    if(state?.frame===data.frame&&state.seed===data.seed)walk(map,data.self,x,z,(performance.now()-sent)/2000);
     receive(data);
   }catch(err){
     if(err.message==='SPACE_EXPIRED'){session=null;stop();note('临时空间已回收，正在进入新空间…');}
@@ -137,7 +155,7 @@ function frame(time){
   const near=doorway(map,self);
   if(near!==door){
     door=near;$('action').hidden=!door;
-    if(door)$('action').textContent='E　'+(['next','back'].includes(door.id)?'':'进入 ')+door.title+'  ↗';
+    if(door)$('action').textContent='E　进入 '+door.title+'  ↗';
   }
   canvas.dataset.position=self.x.toFixed(2)+','+self.z.toFixed(2);
   room.animate(time*.001);

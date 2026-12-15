@@ -1,3 +1,4 @@
+import {span,offsets,layout} from './spatial.js';
 import * as T from './three.module.min.js';
 
 // One static batch per room. UVs are in metres, including the ceiling grid.
@@ -11,6 +12,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
 const fragmentShader=`
+uniform mat4 modelMatrix;
 uniform float t,h,level,variant;
 varying vec3 P,N,C;
 varying float K;
@@ -22,11 +24,11 @@ float grid(vec2 p,float w){
 }
 void main(){
   vec2 uv=abs(N.y)>.5?P.xz:vec2(abs(N.x)>.5?P.z:P.x,P.y);
-  vec2 a=abs(mod(P.xz+vec2(2.5,2.),vec2(5.,4.))-vec2(2.5,2.));
+  vec2 a=abs(mod(P.xz+vec2(2.,0.),vec2(4.,4.))-vec2(2.,2.));
   float falloff=exp(-dot(a,a)*.25);
   float grain=hash(floor(uv*175.))-.5;
   vec3 c=C;
-  float d=length(cameraPosition-P);
+  float d=length(cameraPosition-(modelMatrix*vec4(P,1.)).xyz);
   bool floorTile=K<.5;
   bool wall=K>.5&&K<1.5;
   if(K<3.5){
@@ -35,7 +37,7 @@ void main(){
       if(floorTile){
         float carpet=sin(uv.x*330.)*sin(uv.y*290.);
         c*=.78+.3*falloff+.12*grain+.048*carpet+.035*sin(uv.x*19.+sin(uv.y*4.));
-        c*=1.-.13*grid(uv*.72,.004);
+        c*=1.-.13*grid(uv*.75,.004);
       }else if(wall){
         float weave=sin(uv.x*45.+sin(uv.y*17.)*2.)*sin(uv.y*17.);
         c*=.76+.27*falloff+.04*weave+.035*grain;
@@ -68,7 +70,17 @@ void main(){
     }
   }
   if(K>4.5)c*=.985+.015*sin(5.*t+variant);
-  c=mix(c,level<.5?vec3(.8,.725,.51):vec3(.74,.82,.8),min(.48,d*d*.00049));
+  if(level<.5){
+    // Continue ceiling panels and carpet beyond the wall-generation horizon.
+    bool endless=floorTile||(K>1.5&&K<2.5);
+    if(!endless && d>15. && hash(gl_FragCoord.xy)<smoothstep(15.,21.,d))discard;
+    if(K>1.5&&K<2.5&&d>14.){
+      float lamp=(1.-smoothstep(.83,1.,a.x))*(1.-smoothstep(.17,.36,a.y));
+      c=mix(c,vec3(1.,.99,.85),lamp*smoothstep(14.,21.,d));
+    }
+    c=mix(c,vec3(.685,.624,.447),endless?smoothstep(10.,59.,d):smoothstep(8.,21.,d));
+  }
+  else c=mix(c,vec3(.74,.82,.8),min(.48,d*d*.00049));
   gl_FragColor=vec4(c,1.);
 }`;
 
@@ -99,6 +111,7 @@ export function build(map,seed){
     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex}));
     mesh.position.set(x,y,z);scene.add(mesh);
   }
+  const shadowLayers=[[],[],[]];
   function partition(x,z,sx,sz){
     box(x,h/2,z,sx,h,sz,wall,1);
     box(x,.085,z,sx+.045,.17,sz+.045,trim);
@@ -106,14 +119,15 @@ export function build(map,seed){
     box(x,h-.045,z,sx+.035,.09,sz+.035,trim);
     // Layered contact shadow below every wall.
     for(let i=0;i<3;i++){
-      const shadow=new T.Mesh(new T.PlaneGeometry(sx+.23+i*.36,sz+.23+i*.36),
-        new T.MeshBasicMaterial({color:0x190f00,transparent:true,opacity:.095-i*.024,depthWrite:false}));
-      shadow.rotation.x=-Math.PI/2;shadow.position.set(x,.006+i*.001,z);scene.add(shadow);
+      const a=(sx+.23+i*.36)/2,b=(sz+.23+i*.36)/2,y=.006+i*.001;
+      shadowLayers[i].push(x-a,y,z-b,x-a,y,z+b,x+a,y,z-b, x+a,y,z-b,x-a,y,z+b,x+a,y,z+b);
     }
   }
-  box(0,-.05,0,2*w,.1,2*d,hall?'#b5b9ad':'#a69060',0);
-  box(0,h+.05,0,2*w,.1,2*d,hall?'#a8aca9':'#e1d9b9',2);
-  for(const s of [-1,1]){
+  if(hall){
+    box(0,-.05,0,2*w,.1,2*d,'#b5b9ad',0);
+    box(0,h+.05,0,2*w,.1,2*d,'#a8aca9',2);
+  }
+  if(hall)for(const s of [-1,1]){
     partition(s*(w+.1),0,.2,d*2);
     partition(0,s*(d+.1),w*2,.2);
   }
@@ -124,9 +138,17 @@ export function build(map,seed){
     }
     partition(o.x,o.z,o.w,o.d);
   }
+  shadowLayers.forEach((points,i)=>{
+    const plane=new T.BufferGeometry();
+    plane.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    scene.add(new T.Mesh(plane,new T.MeshBasicMaterial({
+      color:0x190f00,transparent:true,opacity:.095-i*.024,depthWrite:false
+    })));
+  });
   if(!hall){
-    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-      const x=i*5,z=j*4;
+    for(let i=-2;i<=2;i++)for(let j=-3;j<3;j++){
+      const x=i*4,z=j*4+2;
+      if(i!==0&&(seed+3*i+7*j)%5===0)continue;
       box(x,h-.035,z,1.94,.07,.64,'#817c66');
       for(const a of [-1,1])box(x,h-.08,z+a*.14,1.79,.045,.17,'#fffde1',5);
     }
@@ -174,6 +196,44 @@ export function build(map,seed){
     scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();});
   }};
 }
+// The root scene and its avatars live across origin shifts. Recycle only
+// tiles that left the 3x3 window, retaining six on a straight crossing.
+export function stream(){
+  const scene=new T.Scene(),chunks=new Map();
+  scene.background=new T.Color('#af9f72');
+  scene.fog=new T.Fog(scene.background,7,21);
+  const surface=new T.PlaneGeometry(160,160).rotateX(-Math.PI/2).toNonIndexed();
+  const planes=[0,2].map(k=>{
+    const geo=surface.clone();
+    const color=new T.Color(k===0?'#a69060':'#e1d9b9').convertLinearToSRGB();
+    const count=geo.attributes.position.count;
+    geo.setAttribute('kind',new T.Float32BufferAttribute(new Float32Array(count).fill(k),1));
+    geo.setAttribute('tint',new T.Float32BufferAttribute(Array(count).fill(color.toArray()).flat(),3));
+    if(k===2)geo.rotateX(Math.PI).translate(0,layout(0).height,0);
+    const mesh=new T.Mesh(geo,new T.ShaderMaterial({vertexShader,fragmentShader,
+      uniforms:{level:{value:0},h:{value:layout(0).height},variant:{value:0},t:{value:0}}}));
+    scene.add(mesh);
+    return mesh;
+  });
+  surface.dispose();
+  function update(tiles){
+    for(const [id,chunk] of chunks){
+      if(tiles.includes(id))continue;
+      scene.remove(chunk.scene);chunk.dispose();chunks.delete(id);
+    }
+    tiles.forEach((id,i)=>{
+      if(!chunks.has(id)){
+        const chunk=build(layout(0,id),id);
+        chunks.set(id,chunk);scene.add(chunk.scene);
+      }
+      chunks.get(id).scene.position.set(offsets[i].x*span,0,offsets[i].z*span);
+    });
+  }
+  return {scene,update,animate(t){for(const chunk of chunks.values())chunk.animate(t);},
+    dispose(){for(const m of planes){m.geometry.dispose();m.material.dispose();}
+      for(const chunk of chunks.values())chunk.dispose();chunks.clear();scene.clear();}};
+}
+
 export function avatar(){
   const body=new T.Group();
   const part=(g,color,y,x=0,z=0)=>{

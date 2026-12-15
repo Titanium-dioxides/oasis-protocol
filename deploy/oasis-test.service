@@ -1,5 +1,5 @@
 [Unit]
-Description=OASIS 1.6.0 local test worlds
+Description=OASIS 1.6.1 local test worlds
 After=network.target
 
 [Service]
