@@ -1,3 +1,4 @@
+import {engineView,ENGINE_VIEW} from './engine-view.js';
 import {randomBytes,randomInt} from 'node:crypto';
 import {protocol,levels,layout,walk,doorway,span,offsets} from '../client/spatial.js';
 
@@ -103,6 +104,11 @@ export function spatialRuntime({now=Date.now,random=Math.random,rate=.3,ttl=3000
     }else approach(p,sx,sx?0:sz);
   }
   function handle(input){
+    check(input?.sdk===undefined||input.sdk===ENGINE_VIEW,'ENGINE_VERSION');
+    const snapshot=dispatch(input);
+    return input.sdk&&!snapshot.left?engineView(snapshot,input.known):snapshot;
+  }
+  function dispatch(input){
     check(input?.version===protocol);
     const t=now();
     if(input.op==='enter'){

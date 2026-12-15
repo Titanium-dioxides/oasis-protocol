@@ -60,7 +60,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   else{
     const cluster=await launch(resolve(process.env.OASIS_DATA||'.oasis'),
       Number(process.env.OASIS_PORT??4173),process.env.OASIS_MODEL_URL);
-    console.log('OASIS Spatial Genesis 1.6.1  ·  '+cluster.url+'  ·  Ctrl+C 退出');
+    console.log('OASIS Engine SDK 1.7.0  ·  '+cluster.url+'  ·  Ctrl+C 退出');
     const stop=async()=>{await cluster.close();};
     process.once('SIGINT',stop);
     process.once('SIGTERM',stop);

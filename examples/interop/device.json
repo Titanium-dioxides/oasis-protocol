@@ -1,0 +1,28 @@
+{
+  "format": "oasis-interop/0.1.0-draft.1",
+  "kind": "device",
+  "profiles": [
+    "oasis-spatial/1.6.1"
+  ],
+  "approved": [
+    "1111111111111111111111111111111111111111111111111111111111111111",
+    "2222222222222222222222222222222222222222222222222222222222222222",
+    "3333333333333333333333333333333333333333333333333333333333333333"
+  ],
+  "capabilities": [
+    "delivery.embedded",
+    "delivery.native",
+    "runtime.unity",
+    "runtime.webgl2",
+    "input.touch",
+    "action.move",
+    "action.activate",
+    "output.visual",
+    "output.audio"
+  ],
+  "prefer": [
+    "immersive",
+    "desktop",
+    "web"
+  ]
+}

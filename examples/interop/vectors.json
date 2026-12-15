@@ -1,0 +1,90 @@
+{
+  "source": [
+    2,
+    1.6,
+    -3
+  ],
+  "motion": [
+    0,
+    0,
+    -1
+  ],
+  "cases": [
+    {
+      "engine": "three",
+      "basis": "y-up-neg-z-m",
+      "position": [
+        2,
+        1.6,
+        -3
+      ],
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "shift": [
+        0,
+        0,
+        24
+      ]
+    },
+    {
+      "engine": "godot",
+      "basis": "y-up-neg-z-m",
+      "position": [
+        2,
+        1.6,
+        -3
+      ],
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "shift": [
+        0,
+        0,
+        24
+      ]
+    },
+    {
+      "engine": "unity",
+      "basis": "y-up-pos-z-m",
+      "position": [
+        2,
+        1.6,
+        3
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "shift": [
+        0,
+        0,
+        -24
+      ]
+    },
+    {
+      "engine": "unreal",
+      "basis": "z-up-pos-x-cm",
+      "position": [
+        300,
+        200,
+        160
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "shift": [
+        -2400,
+        0,
+        0
+      ]
+    }
+  ]
+}

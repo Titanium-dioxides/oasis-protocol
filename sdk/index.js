@@ -4,4 +4,7 @@ export {serve} from './serve.js';
 export {ENGINE,readBuild,validateEngine,releaseOf} from './engine.js';
 export {engineIdentity,serveEngine,installEngine} from './engine-host.js';
 export {initEngine,buildEngine} from './engine-build.js';
+export * as conformance from './certify.js';
+export {ENGINE_VIEW} from '../src/engine-view.js';
+export * as interop from './interop.js';
 export {launch} from '../src/launch.js';

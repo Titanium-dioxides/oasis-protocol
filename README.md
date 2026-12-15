@@ -1,5 +1,15 @@
 # OASIS Protocol · 绿洲协议
 
+## [OASIS Engine SDK v1.7.0](docs/ENGINE-1.7.md)
+
+[Godot 原生客户端](engine/native/) · [Unity UPM 组件](engine/unity/) · [Unreal C++ 与蓝图插件](engine/unreal/OasisEngine/) · [一致性自测](docs/ENGINE-1.7.md#一致性自测)
+
+在源码目录执行 `npm ci --ignore-scripts`。设置 GODOT 指向 Godot 4.5.1 后用 `npm run play:native` 启动独立本地游戏。其他引擎请用 `npm start` 启动共享宿主。运行 `npm run test:engine17` 检查跨引擎接入。
+
+**[多引擎接入规范 · 草案 0.1](docs/ENGINE-INTEROP.md)**　[清单 Schema](schema/interop.schema.json) · [客户端和设备示例](examples/interop/) · [坐标验收向量](examples/interop/vectors.json)
+
+运行 `npm run test:interop` 验证发现、能力选择、坐标换算和连续区域切换。运行 `npm run test:interop:godot` 验证浏览器与 Godot 无界面客户端在本机交汇层双向移动。
+
 **[ATLAS 1.5.0 · 私有管理台](docs/ATLAS.md)** ｜ [OASIS Engine SDK 1.4.0](docs/ENGINE.md) ｜ [跨引擎星门](docs/PORTALS.md) ｜ [Creator Hub 1.4.0 · 创作者中心](HUB.md) ｜ [Creator SDK 1.1.0](CREATOR.md) ｜ 世界协议 v1.0.0 ｜ [协议正文](PROTOCOL.md) · [系统接入](V1.md) · [世界包格式](schema/world.schema.json) · [参与共创](CONTRIBUTING.md)
 
 让一部电影的结尾成为游戏的起点，再让游戏中的一次选择成为下一部电影的开场。

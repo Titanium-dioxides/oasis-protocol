@@ -1,0 +1,52 @@
+{
+  "format": "oasis-interop/0.1.0-draft.1",
+  "kind": "world",
+  "world": "oasis/aurora",
+  "revision": "b65942c6e5c0fa2a32fd856eee36795e7a64ec418736ac6ef2b353e25653ed7e",
+  "profile": "oasis-portals/1.3.0",
+  "entrances": [
+    "sunrise",
+    "grove"
+  ],
+  "exits": [
+    {
+      "id": "ferry",
+      "to": "oasis/fogharbor",
+      "entrance": "dock"
+    }
+  ],
+  "needs": [
+    [
+      "action.activate"
+    ],
+    [
+      "input.keyboard",
+      "input.touch"
+    ],
+    [
+      "output.visual"
+    ]
+  ],
+  "optional": [],
+  "clients": [
+    {
+      "id": "godot-web",
+      "engine": "godot",
+      "basis": "y-up-neg-z-m",
+      "delivery": "embedded",
+      "build": "98fb00afa7e9558cabd2f881310da3eb53f27129c449a2afe6095bee6d94e00d",
+      "revision": "b65942c6e5c0fa2a32fd856eee36795e7a64ec418736ac6ef2b353e25653ed7e",
+      "requires": [
+        "delivery.embedded",
+        "runtime.webgl2",
+        "runtime.wasm"
+      ],
+      "supports": [
+        "action.activate",
+        "input.keyboard",
+        "input.touch",
+        "output.visual"
+      ]
+    }
+  ]
+}

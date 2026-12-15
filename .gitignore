@@ -6,7 +6,10 @@ drafts/
 *.bundle
 *.zip
 /target/
+/scripts/engine17/bin/
+/scripts/engine17/obj/
 /.oasis/
+/.oasis-native/
 /.oasis-hub/
 /room-*.der
 /room-*.json

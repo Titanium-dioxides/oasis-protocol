@@ -1,0 +1,155 @@
+{
+  "format": "oasis-interop/0.1.0-draft.1",
+  "kind": "world",
+  "world": "oasis/genesis",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "profile": "oasis-spatial/1.6.1",
+  "entrances": [
+    "empty",
+    "concourse"
+  ],
+  "exits": [
+    {
+      "id": "concourse",
+      "to": "oasis/genesis",
+      "entrance": "concourse"
+    },
+    {
+      "id": "empty",
+      "to": "oasis/genesis",
+      "entrance": "empty"
+    }
+  ],
+  "needs": [
+    [
+      "action.move"
+    ],
+    [
+      "action.activate"
+    ],
+    [
+      "output.visual",
+      "output.semantic"
+    ],
+    [
+      "input.gamepad",
+      "input.touch",
+      "input.keyboard",
+      "input.agent"
+    ]
+  ],
+  "optional": [
+    "output.audio",
+    "output.haptics",
+    "pose.head",
+    "pose.hands"
+  ],
+  "clients": [
+    {
+      "id": "web",
+      "engine": "three",
+      "basis": "y-up-neg-z-m",
+      "delivery": "embedded",
+      "build": "1111111111111111111111111111111111111111111111111111111111111111",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requires": [
+        "delivery.embedded",
+        "runtime.webgl2"
+      ],
+      "supports": [
+        "action.move",
+        "action.activate",
+        "input.keyboard",
+        "input.gamepad",
+        "output.visual",
+        "output.audio",
+        "input.touch"
+      ]
+    },
+    {
+      "id": "garden",
+      "engine": "godot",
+      "basis": "y-up-neg-z-m",
+      "delivery": "native",
+      "build": "2222222222222222222222222222222222222222222222222222222222222222",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requires": [
+        "delivery.native",
+        "runtime.godot"
+      ],
+      "supports": [
+        "action.move",
+        "action.activate",
+        "input.keyboard",
+        "input.gamepad",
+        "output.visual",
+        "output.audio",
+        "input.touch"
+      ]
+    },
+    {
+      "id": "desktop",
+      "engine": "unity",
+      "basis": "y-up-pos-z-m",
+      "delivery": "native",
+      "build": "3333333333333333333333333333333333333333333333333333333333333333",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requires": [
+        "delivery.native",
+        "runtime.unity"
+      ],
+      "supports": [
+        "action.move",
+        "action.activate",
+        "input.keyboard",
+        "input.gamepad",
+        "output.visual",
+        "output.audio",
+        "pose.head",
+        "pose.hands",
+        "output.haptics"
+      ]
+    },
+    {
+      "id": "immersive",
+      "engine": "unreal",
+      "basis": "z-up-pos-x-cm",
+      "delivery": "native",
+      "build": "4444444444444444444444444444444444444444444444444444444444444444",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requires": [
+        "delivery.native",
+        "runtime.unreal"
+      ],
+      "supports": [
+        "action.move",
+        "action.activate",
+        "input.keyboard",
+        "input.gamepad",
+        "output.visual",
+        "output.audio",
+        "pose.head",
+        "pose.hands",
+        "output.haptics"
+      ]
+    },
+    {
+      "id": "observer",
+      "engine": "custom",
+      "basis": "y-up-neg-z-m",
+      "delivery": "headless",
+      "build": "5555555555555555555555555555555555555555555555555555555555555555",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requires": [
+        "delivery.headless",
+        "runtime.agent"
+      ],
+      "supports": [
+        "action.move",
+        "action.activate",
+        "input.agent",
+        "output.semantic"
+      ]
+    }
+  ]
+}
