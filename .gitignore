@@ -10,6 +10,7 @@ drafts/
 /scripts/engine17/obj/
 /.oasis/
 /.oasis-native/
+/.oasis-runtime/
 /.oasis-hub/
 /room-*.der
 /room-*.json

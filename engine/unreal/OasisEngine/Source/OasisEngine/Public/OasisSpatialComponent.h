@@ -70,6 +70,11 @@ public:
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString NearDoor;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString Hint;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString CreatorRoute;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString WorldId;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString WorldTitle;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString InstanceId;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString TravellerId;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") TArray<FString> PortableAssets;
 
 protected:
     virtual void TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick) override;

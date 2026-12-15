@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATLAS · 世界实例</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f3f2e8;background:#101c20;font:15px/1.65 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:6vh 5vw}
+header,article>div{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{border-bottom:1px solid #385054;padding-bottom:1.2em}
+a,small{color:#88d8c4;letter-spacing:.09em}a{text-decoration:none}
+h1{font-weight:550;font-size:clamp(27px,4vw,43px);margin:1.1em 0 .1em}
+p,span{color:#b2c6c7}p{margin:.35em 0}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:1rem;margin:2em 0}
+article{background:#192b30;border:1px solid #385054;padding:1.35em;border-radius:12px}
+h2{font-weight:550;font-size:1.23rem}b{color:#90e6c6}b.down{color:#f2b493}
+progress{width:100%;accent-color:#75d7b8;height:10px;margin:1.3em 0 .5em}
+li{border-bottom:1px solid #2c4449;padding:.6em 0;list-style:none;font-variant-numeric:tabular-nums}
+ul{padding:0}code{color:#d3dfdf}
+</style></head>
+<body><main><header><small>OASIS　 /　 ATLAS　 1.8</small><a href="/">进入世界 ↗</a></header>
+<h1>世界实例</h1><p id="summary" role="status">正在读取调度状态…</p><section id="instances"></section>
+<h2>近期调度记录</h2><ul id="events"></ul>
+<p>可用席位受人数和算力配额共同限制。配额为配置单位，每两秒刷新一次。</p></main>
+<script type="module" src="/runtime-status.js"></script></body></html>

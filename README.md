@@ -1,5 +1,9 @@
 # OASIS Protocol · 绿洲协议
 
+## [OASIS v1.8.0 · World Runtime](docs/WORLD-RUNTIME.md)
+
+在源码目录执行 `npm ci --ignore-scripts` 和 `npm run runtime`，访问[独立世界试玩](http://127.0.0.1:4186/)和 [ATLAS 实例状态](http://127.0.0.1:4186/atlas)。本地示例为余晖档案馆、无潮庭院两个世界，共三个独立进程。沿中轴向前走到门前，按 E 穿越。跨引擎交接、实例配置和资产授权见[开发手册](docs/WORLD-RUNTIME.md)。
+
 ## [OASIS Engine SDK v1.7.0](docs/ENGINE-1.7.md)
 
 [Godot 原生客户端](engine/native/) · [Unity UPM 组件](engine/unity/) · [Unreal C++ 与蓝图插件](engine/unreal/OasisEngine/) · [一致性自测](docs/ENGINE-1.7.md#一致性自测)

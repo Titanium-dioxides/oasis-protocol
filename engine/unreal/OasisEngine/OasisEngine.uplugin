@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 10700,
-  "VersionName": "1.7.0",
+  "Version": 10800,
+  "VersionName": "1.8.0",
   "FriendlyName": "OASIS Engine",
   "Description": "Spatial Genesis sessions and native scene data",
   "Category": "Networking",

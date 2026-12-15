@@ -55,7 +55,7 @@ func populate(tile: Dictionary,level: int):
                 box(0,0.01,i*2,1.9,0.1,1.85,Color("8ac5c2"))
         for i in range(-6,7):
             box(0,h-0.22,i*2,10,0.2,0.14,Color("304740"))
-        signboard("01     /     C O N C O U R S E" if level==1 else "02     /     B A T H S", Vector3(0,4.2,-d/2+0.25))
+        signboard(tile.get("title","01     /     C O N C O U R S E" if level==1 else "02     /     B A T H S"), Vector3(0,4.2,-d/2+0.25))
         box(0,4.2,-d/2+0.1,4,0.65,0.16,Color("244541"))
     else:
         for i in range(-12,12):

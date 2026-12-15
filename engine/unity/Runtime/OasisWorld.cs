@@ -117,7 +117,7 @@ namespace Oasis
         void OnGUI(){
             if(client.Current==null)return;
             var s=client.Current;
-            GUI.Label(new Rect(20,20,560,30),"OASIS   /   Level "+s.level+"     "+(string.IsNullOrEmpty(s.near)?"":"E   "+s.hint));
+            GUI.Label(new Rect(20,20,560,30),"OASIS   /   "+(string.IsNullOrEmpty(s.world)?"Level "+s.level:s.title)+"     "+(string.IsNullOrEmpty(s.near)?"":"E   "+s.hint));
         }
     }
 }

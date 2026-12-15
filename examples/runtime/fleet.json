@@ -1,0 +1,30 @@
+{
+  "start": "oasis/afterglow",
+  "grants": [
+    "oasis/compass",
+    "oasis/archive-pass"
+  ],
+  "instances": [
+    {
+      "node": "archive",
+      "spec": "afterglow.json",
+      "capacity": 16,
+      "budget": 16,
+      "cost": 1
+    },
+    {
+      "node": "court-a",
+      "spec": "stillwater.json",
+      "capacity": 8,
+      "budget": 8,
+      "cost": 2
+    },
+    {
+      "node": "court-b",
+      "spec": "stillwater.json",
+      "capacity": 8,
+      "budget": 12,
+      "cost": 2
+    }
+  ]
+}

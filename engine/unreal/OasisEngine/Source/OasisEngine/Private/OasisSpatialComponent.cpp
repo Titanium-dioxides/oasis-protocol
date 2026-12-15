@@ -111,6 +111,7 @@ void UOasisSpatialComponent::ResetState()
 {
     Session.Reset(); FrameId.Reset(); SceneId.Reset(); Queued.Reset(); Door.Reset();
     NearDoor.Reset(); Hint.Reset(); CreatorRoute.Reset(); Peers.Reset(); Regions.Reset();
+    WorldId.Reset(); WorldTitle.Reset(); InstanceId.Reset(); TravellerId.Reset(); PortableAssets.Reset();
     CurrentLevel = -1; Motion = FVector::ZeroVector; Facing = 0;
     Sequence = 0; PlayerPose = FOasisPose();
 }
@@ -141,6 +142,7 @@ void UOasisSpatialComponent::Send(const FString& Operation)
     Body->SetStringField(TEXT("version"), OasisWire::Version);
     Body->SetStringField(TEXT("sdk"), OasisWire::Sdk);
     Body->SetStringField(TEXT("op"), Operation);
+    Body->SetStringField(TEXT("engine"), TEXT("unreal"));
     if (Operation == TEXT("enter")) Body->SetNumberField(TEXT("level"), Entrance);
     else
     {
@@ -235,6 +237,9 @@ void UOasisSpatialComponent::Receive(int32 Code, const FString& Body)
     Session = Ticket; FrameId = Frame; SceneId = Scene; CurrentLevel = Level;
     PlayerPose = NewSelf; Peers = MoveTemp(NewPeers);
     NearDoor = Str(Root,TEXT("near")); Hint = Str(Root,TEXT("hint"));
+    WorldId = Str(Root,TEXT("world")); WorldTitle = Str(Root,TEXT("title"));
+    InstanceId = Str(Root,TEXT("instance")); TravellerId = Str(Root,TEXT("traveller"));
+    PortableAssets.Reset(); Root->TryGetStringArrayField(TEXT("assets"), PortableAssets);
     CreatorRoute = Str(Root,TEXT("href")); Delay = 0;
     const int64 Stamp = Generation;
     if (bChanged) OnRegionsChanged.Broadcast();

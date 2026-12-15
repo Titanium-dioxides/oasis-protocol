@@ -1,0 +1,116 @@
+{
+  "format": "oasis-runtime/1.8.0",
+  "world": "oasis/afterglow",
+  "title": "余晖档案馆",
+  "theme": 1,
+  "clients": [
+    "three",
+    "godot",
+    "unity",
+    "unreal"
+  ],
+  "spawn": {
+    "x": 0,
+    "z": 6,
+    "yaw": 0
+  },
+  "accept": [
+    "oasis/compass",
+    "oasis/archive-pass"
+  ],
+  "blocks": [
+    {
+      "x": -8,
+      "z": -8,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": -8,
+      "z": -2,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": -8,
+      "z": 4,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": -8,
+      "z": 10,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": -3,
+      "z": -6,
+      "w": 1,
+      "d": 4,
+      "type": "bench"
+    },
+    {
+      "x": -3,
+      "z": 2,
+      "w": 1,
+      "d": 4,
+      "type": "bench"
+    },
+    {
+      "x": 8,
+      "z": -8,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": 8,
+      "z": -2,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": 8,
+      "z": 4,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": 8,
+      "z": 10,
+      "w": 1.4,
+      "d": 3,
+      "type": "column"
+    },
+    {
+      "x": 3,
+      "z": -6,
+      "w": 1,
+      "d": 4,
+      "type": "bench"
+    },
+    {
+      "x": 3,
+      "z": 2,
+      "w": 1,
+      "d": 4,
+      "type": "bench"
+    }
+  ],
+  "doors": [
+    {
+      "id": "cross",
+      "x": 0,
+      "title": "无潮庭院",
+      "label": "COURT",
+      "to": "oasis/stillwater"
+    }
+  ]
+}

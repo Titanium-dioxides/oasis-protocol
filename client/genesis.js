@@ -49,7 +49,9 @@ function receive(data){
   const switched=data.frame!==state?.frame;
   if(switched){
     clearPeers();room?.dispose();
-    map=layout(data.level,data.seed);
+    const region=data.world&&data.regions?.[0];
+    map=region?{...region,width:region.w/2,depth:region.d/2,height:region.h,level:data.level,title:data.title}
+      :layout(data.level,data.seed);
     room=data.level?build(map,data.seed):stream();
     room.update?.(data.tiles);
     camera.far=75;camera.updateProjectionMatrix();
@@ -65,6 +67,15 @@ function receive(data){
       '这片水域有固定的边界。穿过对面的门，回到交汇层。'
     ][data.level];
     $('assist').textContent=data.level===1?'返回初始空间':'前往交汇层';
+    if(data.world){
+      canvas.dataset.world=data.world;
+      $('place').textContent=data.title;
+      $('english').textContent=data.world.toUpperCase();
+      $('tag').textContent='ATLAS   /   '+data.instance;
+      $('guide').textContent='在门前按 E 穿越。当前世界已接收 '+data.assets.join('、')+'。';
+      $('assist').hidden=true;
+      document.title='OASIS · '+data.title;
+    }
     canvas.dataset.level=data.level;
   }else{
     if(data.level===0&&data.seed!==state.seed){
@@ -99,7 +110,8 @@ async function sync(op,extra={}){
   const sent=performance.now();
   try{
     const r=await fetch('/spatial',{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({version:protocol,op,session,frame:state?.frame,seq:++seq,x,z,yaw,...extra}),
+      body:JSON.stringify({version:protocol,op,session,frame:state?.frame,seq:++seq,x,z,yaw,...extra,
+        ...(document.body.dataset.runtime?{engine:'three',known:state?.sceneId}:{})}),
       signal:AbortSignal.timeout(4500)});
     const data=await r.json();
     if(!r.ok)throw Error(data.error);
@@ -113,6 +125,7 @@ async function sync(op,extra={}){
   }catch(err){
     if(err.message==='SPACE_EXPIRED'){session=null;stop();note('临时空间已回收，正在进入新空间…');}
     else if(err.message==='TOO_FAR')note('再靠近门一点');
+    else if(err.message==='WORLD_OFFLINE')note('世界暂时离线，稍后再试');
     else if(err.message==='SPACE_FULL')note('空间暂时已满，请稍后再试');
     else{note('空间连接中断，正在重新连接…');console.warn(err);}
   }finally{pending=false;}
@@ -155,6 +168,7 @@ function frame(time){
   const near=doorway(map,self);
   if(near!==door){
     door=near;$('action').hidden=!door;
+    if($('handover'))$('handover').hidden=!door;
     if(door)$('action').textContent='E　进入 '+door.title+'  ↗';
   }
   canvas.dataset.position=self.x.toFixed(2)+','+self.z.toFixed(2);
@@ -174,6 +188,45 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
 $('action').onclick=()=>cross();
+if($('handover'))$('handover').onclick=async()=>{
+  if(!door||change||!session)return;
+  change=true;stop();
+  const source=session;
+  const request=async input=>{
+    const r=await fetch('/spatial',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({version:protocol,session:source,...input}),signal:AbortSignal.timeout(4000)});
+    const result=await r.json();
+    if(!r.ok)throw Error(result.error);
+    return result;
+  };
+  const guide=$('guide'),previous=guide.textContent;
+  let finished=false;
+  try{
+    while(pending)await new Promise(resolve=>setTimeout(resolve,30));
+    const ticket=await request({op:'handoff',frame:state.frame,seq:++seq,door:door.id,yaw,targetEngine:'godot'});
+    const box=document.createElement('input');
+    box.readOnly=true;box.value=ticket.code;box.onclick=()=>box.select();
+    box.setAttribute('aria-label','一次性交接码');
+    box.style.cssText='display:block;width:100%;margin:12px 0;padding:10px;font:14px monospace;user-select:text';
+    const label=document.createElement('span');
+    guide.replaceChildren(label,box);
+    $('handover').hidden=true;
+    box.select();
+    for(;;){
+      label.textContent='在本机 Godot 窗口粘贴交接码。请勿分享。剩余 '+Math.max(0,Math.ceil((ticket.expires-Date.now())/1000))+' 秒';
+      await new Promise(resolve=>setTimeout(resolve,500));
+      const r=await request({op:'watch'});
+      if(r.state==='claimed'){
+        finished=true;session=null;panel.close();guide.replaceChildren();
+        note('已进入 Godot 原生客户端。刷新网页可开始新的旅程。',0);
+        break;
+      }
+      if(r.state==='expired'){guide.textContent='交接码已过期，仍保留当前世界。';break;}
+      if(!panel.open){await request({op:'cancel'});guide.textContent=previous;break;}
+    }
+  }catch{guide.textContent='暂时不能交接，请确认已站在门前。';}
+  finally{if(!finished){change=false;$('handover').hidden=!door;}}
+};
 $('menu').onclick=()=>{stop();panel.showModal();};
 $('resume').onclick=()=>panel.close();
 $('reset').onclick=()=>{yaw=pitch=0;panel.close();};

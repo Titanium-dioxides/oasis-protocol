@@ -11,7 +11,8 @@ namespace Oasis
     }
     [Serializable] public class Pose { public float x,z,yaw; public string id; }
     [Serializable] public class Snapshot {
-        public string sdk,version,frame,sceneId,near,hint,href;
+        public string sdk,version,frame,sceneId,near,hint,href,world,title,instance,traveller,engine;
+        public string[] assets;
         public int level; public long seq;
         public Pose self; public Pose[] peers; public Region[] regions;
     }
@@ -19,6 +20,7 @@ namespace Oasis
     [Serializable] public class Command {
         public string sdk=Protocol.Sdk, version=Protocol.Spatial;
         public string op,frame,session,known,door;
+        public string engine="unity";
         public int level; public long seq;
         public float x,z,yaw;
     }

@@ -1,6 +1,8 @@
-# OASIS Engine Plugin · 1.7.0
+# OASIS Engine Plugin · 1.8.0
 
 目标为 UE 5.4+ C++ 桌面工程。把整个 OasisEngine 目录放入项目 Plugins 下，重新生成工程文件、编译 Editor 目标并启用模块。在 SDK 根目录运行 npm start。参考 [Unreal 插件](https://dev.epicgames.com/documentation/en-us/unreal-engine/plugins-in-unreal-engine) 和 [HTTP](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/HTTP/FHttpModule)。
+
+连接 World Runtime 时使用 npm run runtime 并将 Server 设为 http://127.0.0.1:4186 。On Snapshot 读取 WorldId、WorldTitle、InstanceId、TravellerId 和 PortableAssets。跨世界使用 Use Door。
 
 ## 蓝图
 

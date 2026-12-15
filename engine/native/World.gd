@@ -20,6 +20,12 @@ var level = -1
 var seq = 0
 var last_ack = -1
 var offline = false
+var independent = false
+var claiming = false
+var claim_test = false
+var claim_field: LineEdit
+var claim_id = ""
+var claim_code = ""
 var yaw = 0.0
 var pitch = 0.0
 var timer = 0.0
@@ -50,6 +56,9 @@ func _ready():
             url = arg.trim_prefix("--server=").trim_suffix("/")
         if arg.begins_with("--pictures="):
             pictures = arg.trim_prefix("--pictures=")
+        if arg == "--claim" or arg == "--claim-test":
+            claiming = true
+            claim_test = arg == "--claim-test"
         if arg == "--verify":
             verify = true
         if arg == "--concourse":
@@ -78,10 +87,23 @@ func _ready():
     var dot = Label.new()
     hud(dot,Vector2(571,341),20)
     dot.text = "·"
-    title.text = "OASIS     /     1.7.0"
+    title.text = "OASIS     /     1.8.0"
     status.text = "正在连接 " + url
     if offline:
         set_process(false)
+    elif claiming:
+        status.text = "在网页门前打开菜单，选择切换到 Godot，粘贴交接码并按回车。"
+        claim_field = LineEdit.new()
+        claim_field.position = Vector2(274,315)
+        claim_field.size = Vector2(604,56)
+        claim_field.placeholder_text = "一次性交接码"
+        claim_field.max_length = 32
+        claim_field.secret = true
+        add_child(claim_field)
+        claim_field.text_submitted.connect(redeem)
+        claim_field.grab_focus()
+        if claim_test:
+            redeem(OS.read_string_from_stdin().strip_edges())
     else:
         send("enter",Vector2.ZERO)
 
@@ -104,15 +126,27 @@ func _input(event):
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_E and near_door != "":
             queued = "use"
-        if event.keycode == KEY_M:
+        if event.keycode == KEY_M and not independent:
             queued = "assist"
         if event.keycode == KEY_ESCAPE:
             closing = true
 
+func redeem(value: String):
+    if busy or value.length() != 32:
+        return
+    claim_code = value
+    claim_field.clear()
+    send("redeem",Vector2.ZERO)
+    claim_code = ""
+
 func send(op: String, axis: Vector2):
     var body = {"op":op,"sdk":PROFILE,"version":SPATIAL}
-    if op == "enter":
+    if op == "redeem":
+        body.code = claim_code
+        body.engine = "godot"
+    elif op == "enter":
         body.level = start_level
+        body.engine = "godot"
     else:
         seq += 1
         body.merge({"session":session,"seq":seq,"frame":frame,"known":known,
@@ -127,7 +161,7 @@ func failed(why: String):
     busy = false
     timer = 1.8
     status.text = why+"   /   "+url
-    if verify:
+    if verify or claim_test:
         printerr(why)
         get_tree().quit(2)
     elif closing:
@@ -158,11 +192,25 @@ func receive(result, code, _headers, bytes):
         failed(str(data.get("error","HTTP "+str(code))))
         return
     if data.get("left",false):
+        if claim_test:
+            print("OASIS_HANDOVER_OK")
         if verify:
             print("OASIS_NATIVE_OK 0 / 1 / 2 / 1 / 0 / continuous / leave")
         get_tree().quit()
         return
+    if claiming:
+        if not data.has("session") or data.get("engine") != "godot" or not data.has("traveller"):
+            failed("无效的交接响应")
+            return
+        claiming = false
+        claim_field.hide()
+        claim_id = data.traveller
     apply_snapshot(data)
+    if claim_test:
+        if data.traveller != claim_id or data.world != "oasis/afterglow" or data.assets != ["oasis/compass","oasis/archive-pass"]:
+            failed("Unexpected destination")
+        elif data.self.z < 5.2:
+            closing = true
 
 func apply_snapshot(data: Dictionary):
     if data.get("sdk") != PROFILE or data.get("version") != SPATIAL:
@@ -181,6 +229,7 @@ func apply_snapshot(data: Dictionary):
     session = data.get("session",session)
     var entered = frame != data.frame
     var changed = known != data.sceneId
+    independent = data.has("world")
     level = int(data.level)
     frame = data.frame
     var shift = Vector3.ZERO
@@ -199,6 +248,8 @@ func apply_snapshot(data: Dictionary):
             else:
                 var tile = Region.new()
                 add_child(tile)
+                if data.has("world"):
+                    r["title"] = data.title
                 tile.populate(r,level)
                 regions[r.key] = tile
             regions[r.key].position = origin
@@ -223,6 +274,8 @@ func apply_snapshot(data: Dictionary):
         env.fog_density = [0.043,0.018,0.023][level]
         env.background_color = env.fog_light_color
         title.text = "OASIS     /     LEVEL 0%d     %s" % [level,TITLES[level]]
+        if data.has("world"):
+            title.text = "OASIS     /     "+data.title+"     ·     "+data.instance
         print("LEVEL ",level,"  regions ",regions.size())
     var visible_ids = {}
     for p in data.peers:
@@ -252,9 +305,14 @@ func apply_snapshot(data: Dictionary):
             hint.text = "沿长椅之间的走道直行    /    LEVEL 02 静水浴场"
         elif level == 2:
             hint.text = "沿水中的浅色小径直行    /    返回 LEVEL 01"
+    if data.has("world"):
+        if near_door == "":
+            hint.text = "沿门牌指引前进    /    已携带 %d 项授权资产" % data.assets.size()
+        status.text = "WASD 移动     鼠标拖动环视     E 进入     Esc 离开      /      附近 %d 人" % peers.size()
     if data.has("href"):
         hint.text = "请在浏览器打开创作者中心    "+url+"/creator/"
-    status.text = "WASD 移动     鼠标拖动环视     E 进入     M 辅助穿越     Esc 离开      /      附近 %d 人" % peers.size()
+    if not data.has("world"):
+        status.text = "WASD 移动     鼠标拖动环视     E 进入     M 辅助穿越     Esc 离开      /      附近 %d 人" % peers.size()
     if entered and (not verify or stage <= 2):
         picture(level)
     return true
@@ -292,6 +350,9 @@ func autopilot() -> Vector2:
 
 func _process(dt):
     elapsed += dt
+    if claim_test and elapsed > 10:
+        failed("Handover timeout")
+        return
     if verify and elapsed > 80:
         failed("Navigation timeout at "+str(stage))
         return
@@ -303,6 +364,8 @@ func _process(dt):
     if closing:
         finish()
         return
+    if claiming:
+        return
     if timer > 0:
         return
     timer = 0.09
@@ -313,6 +376,8 @@ func _process(dt):
     var z = int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))
     var v = Vector3(x,0,z).limit_length().rotated(Vector3.UP,yaw) if get_window().has_focus() else Vector3.ZERO
     var axis = autopilot() if verify else Vector2(v.x,v.z)
+    if claim_test:
+        axis = Vector2.UP
     if queued == "use" and near_door == "":
         queued = ""
     send(queued if queued != "" else "step",axis)

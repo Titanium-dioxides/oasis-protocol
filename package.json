@@ -1,7 +1,7 @@
 {
   "name": "oasis-creator-sdk",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Build, validate and host independent OASIS creator worlds",
   "type": "module",
   "engines": {
@@ -10,6 +10,9 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "demo": "node src/cli.js examples/fogharbor.json",
+    "runtime": "node sdk/runtime-cli.js demo",
+    "test:runtime": "node --test test/runtime18.test.js",
+    "test:handover": "node scripts/runtime.mjs",
     "start": "node src/launch.js",
     "interop": "node scripts/interop.mjs",
     "test:spatial": "node scripts/spatial.mjs",
@@ -40,6 +43,7 @@
   },
   "bin": {
     "oasis": "sdk/cli.js",
+    "oasis-runtime": "sdk/runtime-cli.js",
     "oasis-engine": "sdk/engine-cli.js"
   },
   "exports": "./sdk/index.js",
@@ -72,6 +76,7 @@
     "scripts/native-play.mjs", "engine/native/*.gd", "engine/native/*.tscn", "engine/native/project.godot",
     "engine/unity/package.json", "engine/unity/README.md", "engine/unity/Runtime.meta", "engine/unity/Runtime/*",
     "engine/unreal/OasisEngine/*.uplugin", "engine/unreal/OasisEngine/Source/**", "engine/unreal/OasisEngine/README.md",
+    "examples/runtime/*.json", "scripts/runtime.mjs", "docs/WORLD-RUNTIME.md", "test/runtime18.test.js",
     "test/engine17.test.js", "scripts/engine17/*.cs", "scripts/engine17/*.csproj", "scripts/engine17/*.cpp", "docs/ENGINE-1.7.md",
     "engine/demo/*.json", "engine/demo/world.pck", "schema/engine.schema.json",
     "engine/starter/project.godot","engine/starter/engine.json","engine/starter/export_presets.cfg",

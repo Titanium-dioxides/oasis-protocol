@@ -1,6 +1,8 @@
-# OASIS Engine SDK · Unity 1.7.0
+# OASIS Engine SDK · Unity 1.8.0
 
-支持目标为 Unity 2022.3 及以上桌面工程。在 Package Manager 的 + 菜单选择 Add package from tarball 导入 org.oasis.engine-1.7.0.tgz，或从磁盘选择本目录 package.json。参考 [Unity 包清单](https://docs.unity3d.com/6000.0/Documentation/Manual/upm-manifestPkg.html)。
+支持目标为 Unity 2022.3 及以上桌面工程。在 Package Manager 的 + 菜单选择 Add package from tarball 导入 org.oasis.engine-1.8.0.tgz，或从磁盘选择本目录 package.json。参考 [Unity 包清单](https://docs.unity3d.com/6000.0/Documentation/Manual/upm-manifestPkg.html)。
+
+连接 World Runtime 时使用 npm run runtime 并将 Server 设为 http://127.0.0.1:4186 。Current.world、title、instance、traveller 和 assets 提供当前世界和玩家授权信息，E 走门，运行时没有 M 快捷传送。
 
 1. 在 SDK 根目录用 Node.js 22.13+ 运行 npm start。将场景中的空物体保持在原点，缩放为 1，添加 OasisWorld，自动带入 OasisClient。默认连接 http://127.0.0.1:4173 ，可在 Inspector 更改 Server 和 Start Level。
 2. 样例使用 Main Camera 和工程灯光。可指定材质 Surface 以匹配 URP。Active Input Handling 设为 Both 或 Input Manager。按 WASD 移动，按住左键环视，E 进门，M 辅助穿越。

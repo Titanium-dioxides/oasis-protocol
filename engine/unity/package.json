@@ -1,6 +1,6 @@
 {
   "name": "org.oasis.engine",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "displayName": "OASIS Engine SDK",
   "description": "OASIS native spatial session and world components",
   "unity": "2022.3",

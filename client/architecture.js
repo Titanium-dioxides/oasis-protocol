@@ -171,7 +171,7 @@ export function build(map,seed){
         for(let j=-12;j<=12;j++)box(s*7,4.9,j,.06,1,.06,trim);
       }
     }
-    label(bath?'02    /    B A T H S':'01    /    C O N C O U R S E',0,5,-d+.1,8.5,1.74,trim,'#f5f0d9');
+    label(map.title??(bath?'02    /    B A T H S':'01    /    C O N C O U R S E'),0,5,-d+.1,8.5,1.74,trim,'#f5f0d9');
   }
   for(const door of map.doors){
     const {x,z}=door;

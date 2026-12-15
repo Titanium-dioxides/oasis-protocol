@@ -1,14 +1,14 @@
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
 $env:NODE_NO_WARNINGS='1'
-$dist=(New-Item -ItemType Directory -Force target/sdk17).FullName
+$dist=(New-Item -ItemType Directory -Force target/sdk18).FullName
 $stage=(New-Item -ItemType Directory "target/creator-build-$([guid]::NewGuid().ToString('N'))").FullName
 $godot=Join-Path (Get-Location) 'target/godot'
 npm.cmd pack ./engine/unity --silent --ignore-scripts --pack-destination $dist
 if ($LASTEXITCODE){throw 'UPM pack failed'}
 npm.cmd pack --silent --ignore-scripts --pack-destination $dist
 if ($LASTEXITCODE){throw 'npm pack failed'}
-tar.exe -xf "$dist/oasis-creator-sdk-1.7.0.tgz" -C $stage
+tar.exe -xf "$dist/oasis-creator-sdk-1.8.0.tgz" -C $stage
 if ($LASTEXITCODE){throw 'unpack failed'}
 Copy-Item -LiteralPath package-lock.json -Destination "$stage/package"
 Push-Location "$stage/package"
@@ -22,9 +22,9 @@ try{
     $deps = @('ajv','fast-deep-equal','fast-uri','json-schema-traverse','require-from-string','three/LICENSE','three/package.json','three/build/three.module.min.js','three/build/three.core.min.js') | ForEach-Object { "node_modules/$_" }
     tar.exe -a -cf "$dist/oasis-godot-starter-1.4.0.zip" -C engine/starter .
     if ($LASTEXITCODE){throw 'Godot starter zip failed'}
-    tar.exe -a -cf "$dist/OasisEngine-UE5-1.7.0.zip" -C engine/unreal OasisEngine
+    tar.exe -a -cf "$dist/OasisEngine-UE5-1.8.0.zip" -C engine/unreal OasisEngine
     if ($LASTEXITCODE){throw 'plugin zip failed'}
-    tar.exe -a -cf "$dist/oasis-engine-1.7.0.zip" test atlas engine godot docs scripts README.md hub HUB.md CREATOR.md PROTOCOL.md sdk src client examples layers schema starport.oasis package.json package-lock.json @deps
+    tar.exe -a -cf "$dist/oasis-engine-1.8.0.zip" test atlas engine godot docs scripts README.md hub HUB.md CREATOR.md PROTOCOL.md sdk src client examples layers schema starport.oasis package.json package-lock.json @deps
     if ($LASTEXITCODE){throw 'offline zip failed'}
     if(Test-Path "$godot/Godot_v4.5.1-stable_win64.exe"){
         New-Item -ItemType Directory runtime | Out-Null
@@ -32,7 +32,10 @@ try{
             Copy-Item -LiteralPath "$godot/$file" -Destination runtime
         }
         @('@echo off','cd /d "%~dp0"','node --no-warnings scripts/native-play.mjs %*','if errorlevel 1 (pause & exit /b 1)') | Set-Content -Encoding ascii Start-OASIS.cmd
-        tar.exe -a -cf "$dist/OASIS-Native-Windows-1.7.0.zip" Start-OASIS.cmd runtime scripts/native-play.mjs engine/native docs/ENGINE-1.7.md package.json sdk src client examples layers schema @deps
+        @('@echo off','cd /d "%~dp0"','set NODE_NO_WARNINGS=1','node sdk/runtime-cli.js demo --port 4186','if errorlevel 1 (pause & exit /b 1)') | Set-Content -Encoding ascii Start-World.cmd
+        @('@echo off','cd /d "%~dp0"','"runtime\Godot_v4.5.1-stable_win64.exe" --path engine/native -- --server=http://127.0.0.1:4186 --claim') | Set-Content -Encoding ascii Godot-Handover.cmd
+        @('@echo off','cd /d "%~dp0"','"runtime\Godot_v4.5.1-stable_win64.exe" --path engine/native -- --server=http://127.0.0.1:4186') | Set-Content -Encoding ascii Godot-World.cmd
+        tar.exe -a -cf "$dist/OASIS-Native-Windows-1.8.0.zip" Start-OASIS.cmd Start-World.cmd Godot-World.cmd Godot-Handover.cmd runtime scripts/native-play.mjs engine/native docs/ENGINE-1.7.md docs/WORLD-RUNTIME.md package.json sdk src atlas client examples layers schema @deps
         if ($LASTEXITCODE){throw 'Windows zip failed'}
     }
 }finally{Pop-Location}

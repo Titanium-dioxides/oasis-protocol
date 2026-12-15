@@ -42,6 +42,13 @@ export async function discover(peer, signal) {
 export async function call(me, peer, op, input, signal = AbortSignal.timeout(3000)) {
   requireThat(peer, 'NO_PEER');
   const info = await discover(peer, signal);
+  return callDiscovered(me,peer,info,op,input,signal);
+}
+
+// A short-lived discovery result can be reused for high-frequency spatial input.
+export async function callDiscovered(me,peer,info,op,input,signal=AbortSignal.timeout(3000)){
+  requireThat(info.node===peer.node&&info.url===peer.url&&info.expires>Date.now()&&
+    (!peer.release||info.release===peer.release),'MANIFEST_MISMATCH');
   requireThat(info.services.includes(op), 'UNSUPPORTED_SERVICE');
   const id = randomUUID();
   const req = me.keys.pack({kind:'request',from:me.node,to:peer.node,op,input,id,expires:Date.now()+10000});
