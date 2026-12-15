@@ -11,6 +11,7 @@ import {launch} from '../src/launch.js';
 const help=`OASIS Engine SDK 1.9.1
   oasis-engine challenge <basis> [--out file]
   oasis-engine reference <basis> [--out file]
+  oasis-engine certify-unified <trace.json> [--out file]
   oasis-engine certify <observations.json> [--out file]
   oasis-engine probe <origin> [--out file]
   oasis-engine validate-adapter <world.json|device.json>
@@ -30,6 +31,14 @@ async function main(){
   if(v.version)return console.log('1.9.1');
   if(v.help||!cmd||cmd==='help')return console.log(help);
   if(rest.length||(!src&&cmd!=='identity'))throw Error(help);
+  if(cmd==='certify-unified'){
+    const {certifyUnified}=await import('./unified-certify.js');
+    const report=certifyUnified(json(src));
+    if(!report.ok)process.exitCode=2;
+    if(v.out)save(v.out,report);
+    else console.log(JSON.stringify(report,null,2));
+    return;
+  }
   if(['challenge','reference','certify','probe'].includes(cmd)){
     const suite=await import('./certify.js');
     const result=await suite[cmd](cmd==='certify'?json(src):src);

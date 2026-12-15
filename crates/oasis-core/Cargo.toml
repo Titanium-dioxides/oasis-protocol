@@ -1,6 +1,7 @@
 [package]
 name = "oasis-core"
 version = "1.0.0"
+default-run = "oasis-core"
 edition = "2024"
 rust-version = "1.89"
 publish = false

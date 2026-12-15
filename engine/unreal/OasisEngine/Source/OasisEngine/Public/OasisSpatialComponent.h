@@ -7,6 +7,8 @@ USTRUCT(BlueprintType)
 struct OASISENGINE_API FOasisPose
 {
     GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") float CrouchAmount = 0;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") bool bAirborne = false;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString Id;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString DisplayName;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString Tint;
@@ -54,6 +56,9 @@ class OASISENGINE_API UOasisSpatialComponent : public UActorComponent
     GENERATED_BODY()
 public:
     UOasisSpatialComponent();
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="OASIS") bool bUnified = false;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") TArray<FString> Capabilities;
+    UFUNCTION(BlueprintCallable, Category="OASIS") void SetActions(bool bCrouch, bool bSprint, bool bJumpPressed, bool bDive, float PitchDegrees);
     UFUNCTION(BlueprintCallable, Category="OASIS") void Connect(FString Server, int32 StartLevel = 0);
     UFUNCTION(BlueprintCallable, Category="OASIS") void SetMotion(FVector WorldDirection, FVector ViewForward);
     UFUNCTION(BlueprintCallable, Category="OASIS") void UseDoor();
@@ -89,6 +94,8 @@ private:
     FString Base, Session, Queued, Door;
     FVector Motion = FVector::ZeroVector;
     double Facing = 0;
+    bool bLow = false, bFast = false, bJump = false, bUnder = false;
+    float Pitch = 0;
     int32 Entrance = 0;
     int64 Sequence = 0, Generation = 0;
     bool bBusy = false;

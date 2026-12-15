@@ -1,0 +1,24 @@
+[Unit]
+Description=OASIS Unified spatial reference runtime
+After=network.target
+Before=oasis-public.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/oasis-unified-current
+ExecStart=/opt/oasis-test/bin/node scripts/unified.mjs
+Environment=BACKROOMS_PORT=4321
+Restart=on-failure
+RestartSec=3
+MemoryMax=512M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

@@ -21,7 +21,8 @@ try{
   }});
   page.setDefaultTimeout(12500);
   const open=async()=>{
-    await page.click('#identity-button');
+    await page.waitForSelector('#identity-button:enabled',{state:'attached'});
+    await page.keyboard.press('Escape');await page.click('#identity-button');
     await page.waitForSelector('#save-identity:enabled');
   };
   const save=async()=>{
@@ -55,7 +56,7 @@ try{
   await archive.getByLabel('潮汐琉璃').check();
   await save();
   await visit('afterglow');
-  await page.click('#menu');
+  await page.keyboard.press('Escape');await page.click('#menu');
   assert.match(await page.innerText('#guide'),/潮汐琉璃/);
   await page.click('#resume');
   await page.reload();await ready();await open();
@@ -64,8 +65,8 @@ try{
   if(process.env.IDENTITY_SHOT)await page.screenshot({path:process.env.IDENTITY_SHOT});
   await page.setViewportSize({width:380,height:740});
   assert(await page.locator('#passport').evaluate(el=>el.scrollWidth<=el.clientWidth));
-  await page.click('#as-guest');
-  await page.waitForSelector('#identity-button:enabled');
+  await Promise.all([page.waitForEvent('load'),page.click('#as-guest')]);
+  await page.waitForSelector('#identity-button:enabled',{state:'attached'});
   await open();
   await page.waitForSelector('#save-identity:enabled');
   assert.equal(await page.innerText('#save-identity'),'使用本机身份');

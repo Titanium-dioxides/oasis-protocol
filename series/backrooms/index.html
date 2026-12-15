@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>OASIS · 后室实地档案</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./options.css"></head>
+<body><canvas id="screen" aria-label="后室第一人称探索"></canvas><div id="lens"></div>
+<button id="pauseTouch" aria-label="打开探索菜单" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+<div id="aim"></div><div id="notice" role="status">正在接入空间…</div>
+<div id="pad"><i></i></div><div id="action"><button id="special" hidden></button><button id="use" hidden></button></div>
+<div id="touchMoves"><button id="run" aria-pressed="false">冲刺</button><button id="crouch" aria-pressed="false">蹲伏</button><button id="hop">跳跃</button></div>
+<span id="interactHint" hidden></span>
+<dialog id="pause" aria-labelledby="name">
+ <div class="pauseInfo">
+  <div class="mark"><svg viewBox="0 0 36 34" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M3 30V16a15 15 0 0 1 30 0v14M9 30V16a9 9 0 0 1 18 0v14M15 30V16a3 3 0 0 1 6 0v14M0 31h36"/></svg> OASIS <span>探索菜单</span></div>
+  <div class="index">LEVEL <b id="level">00</b><span id="type"></span></div>
+  <h1 id="name">连接中</h1><small id="english"></small>
+  <button id="guide" title="切换出口"><svg viewBox="0 0 32 32"><path d="M16 2 27 28 16 22 5 28Z"/></svg><span><small id="hint">最近出口</small><strong id="route"></strong></span>
+  <span id="readout"><b id="heading"></b></span></button>
+  <p id="guideNote" hidden></p><div id="stats"></div>
+ </div>
+ <div class="pauseActions">
+  <button id="continue" autofocus>继续探索 <kbd id="continueKey">Esc</kbd></button>
+  <button id="menu"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>层级档案<kbd id="journalKey">M</kbd></button>
+  <button id="settings" aria-label="操作设置"><svg viewBox="0 0 24 24"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>操作设置<kbd id="settingsKey">P</kbd></button>
+  <button id="audio" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>环境声音<span></span></button>
+  <div id="controls"></div>
+ </div>
+</dialog>
+<div id="captions" role="status" hidden></div>
+<dialog id="tuning" aria-labelledby="optionsTitle">
+ <div class="optionsTop">
+  <h2 id="optionsTitle">
+   <svg viewBox="0 0 334 68" aria-hidden="true">
+    <g transform="translate(14 3) skewX(-12)" fill="currentColor" fill-rule="evenodd">
+     <path id="letterO" d="M0 11 11 0H42L49 8V50L38 61H7L0 54ZM17 16V48H29L32 45V13H20Z"/>
+     <path d="M53 61V0H95L102 7V32L92 42H70V61ZM70 13V29H82L85 26V13Z M105 0H152V14H137V61H120V14H105Z M155 0H172V61H155Z"/>
+     <use href="#letterO" x="176"/>
+     <path d="M229 61V0H246L261 29V0H277V61H260L245 32V61Z M281 10 291 0H328V13H301L298 16V23H321L328 30V51L318 61H281V48H308L311 45V37H288L281 30Z"/>
+    </g>
+   </svg>
+   <span>操作设置</span>
+  </h2>
+  <div class="brand"><svg viewBox="0 0 36 34"><path d="M3 30V16a15 15 0 0 1 30 0v14M9 30V16a9 9 0 0 1 18 0v14M15 30V16a3 3 0 0 1 6 0v14M0 31h36"/></svg> OASIS <small>BACKROOMS</small></div>
+  <button id="done" aria-label="关闭设置"><kbd id="backHint">Esc</kbd><svg viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
+ </div>
+ <div id="devices" role="group" aria-label="设置分类">
+  <button data-input="mouse"><svg viewBox="0 0 30 24"><path d="M1 5h17v14H1zM4 9h2m2 0h2m2 0h3M4 12h2m2 0h2m2 0h3M6 15h7"/><rect x="21" y="4" width="8" height="16" rx="4"/><path d="M25 6v4"/></svg>键鼠</button>
+  <button data-input="touch"><svg viewBox="0 0 26 24"><rect x="6" y="1.5" width="14" height="21" rx="2"/><path d="M11 19h4M10 8h6m-2-2 2 2-2 2"/></svg>触屏</button>
+  <button data-input="gamepad"><svg viewBox="0 0 28 24"><path d="M8 5q-4 0-5 5l-2 8q1 7 8-1h10q7 8 8 1l-2-8q-1-5-5-5Z M6 11h6M9 8v6m8-2h2m1-3h2"/></svg>手柄</button>
+  <button data-input="keys"><svg viewBox="0 0 28 24"><path d="M2 3h23v18H2zM7 8v7h12m-3-3 3 3-3 3"/></svg>键位绑定</button>
+  <button data-input="view"><svg viewBox="0 0 28 24"><path d="M2 3h24v15H2zM14 18v4m-7 0h14M6 14l5-6 4 5 3-3 4 4"/></svg>画面</button>
+  <button data-input="hud"><svg viewBox="0 0 28 24"><path d="M2 9V3h7m10 0h7v6m0 6v6h-7m-10 0H2v-6m6-3h12m-6-6v12"/></svg>界面</button>
+  <button data-input="audio"><svg viewBox="0 0 28 24"><path d="M2 9h5l6-5v16l-6-5H2zM17 8q5 4 0 8m4-12q8 8 0 16"/></svg>声音</button>
+ </div>
+ <div class="console">
+  <div id="settingsRows"></div>
+  <template id="rowTemplate"><label class="optionRow">
+   <svg viewBox="0 0 28 28"><path/></svg><span></span><input><output></output>
+  </label></template>
+  <div id="keyPage" hidden>
+   <div id="profiles"><button data-map="keyboard">键盘</button><button data-map="padBindings">手柄</button></div>
+   <div id="keyRows"></div>
+  </div>
+  <div class="detail">
+   <div class="diagram" aria-hidden="true">
+    <svg viewBox="0 0 340 190" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+     <g stroke-opacity=".47" stroke-width="1"><path d="M0 12h18M9 3v18M322 12h18m-9-9v18M0 178h18m-9-9v18m313-9h18m-9-9v18"/>
+      <circle cx="170" cy="95" r="88" stroke-dasharray="2 6"/><path d="M0 95H340M170 0V190" stroke-dasharray="4 6"/></g>
+     <g id="viewArt"><rect x="58" y="26" width="224" height="129" rx="5" fill="#141917"/><path d="M68 36h204v109H68zM170 155v19m-45 0h90"/>
+      <path class="accent" d="M97 91Q170 13 243 91 170 169 97 91Z"/><circle cx="170" cy="91" r="24"/><circle cx="170" cy="91" r="10" fill="var(--yellow)"/></g>
+     <g id="hudArt"><path d="M86 62V27h36m96 0h36v35m0 66v35h-36m-96 0H86v-35"/><circle cx="170" cy="95" r="51"/><path class="accent" stroke-width="4" d="M103 95h44m46 0h44m-67-67v44m0 46v44"/><circle cx="170" cy="95" r="6"/></g>
+     <g id="audioArt"><path d="M87 106V93a83 80 0 0 1 166 0v13M78 99h38v61H95l-17-20zM262 99h-38v61h21l17-20z" fill="#141917"/>
+      <path class="accent" stroke-width="5" d="M134 93v25m12-40v55m12-69v83m12-59v34m12-46v58m12-72v86m12-55v25"/></g>
+     <g id="mouseArt">
+      <g transform="rotate(19 170 95)" fill="#151915">
+       <rect x="123" y="15" width="94" height="160" rx="47"/>
+       <rect x="129" y="21" width="82" height="148" rx="41" stroke-opacity=".42" stroke-width="1"/>
+       <path d="M123 80q47 12 94 0M170 15v70"/><rect x="163" y="37" width="14" height="30" rx="7"/>
+       <path class="accent" stroke-width="5" d="M170 44v16M159 131l5-12m3 12 5-12m3 12 5-12"/>
+      </g>
+      <path class="accent" stroke-width="3" d="M97 95H38l10-10M38 95l10 10m195-10h59l-10-10m10 10-10 10"/>
+     </g>
+     <g id="touchArt"><rect x="49" y="33" width="242" height="124" rx="11" fill="#151915"/><rect x="57" y="40" width="226" height="110" rx="6" stroke-opacity=".35"/>
+      <circle cx="102" cy="110" r="24"/><circle cx="102" cy="110" r="13"/><path class="accent" d="M178 97h75l-9-9m9 9-9 9m-66-9 9-9m-9 9 9 9"/><circle cx="216" cy="97" r="17" class="accent"/></g>
+     <g id="gamepadArt" fill="#151915">
+      <path d="M123 42q-40-8-50 31l-17 64q-8 48 29 29l40-37h90l40 37q37 19 29-29l-17-64q-10-39-50-31Z"/>
+      <path d="M83 52q4-24 38-21l6 11m130 10q-4-24-38-21l-6 11M95 70h10V60h10v10h10v10h-10v10h-10V80H95Z"/>
+      <circle cx="140" cy="102" r="17"/><circle cx="140" cy="102" r="11"/><g class="accent"><circle cx="200" cy="102" r="17"/><circle cx="200" cy="102" r="11"/></g>
+      <circle cx="230" cy="60" r="5"/><circle cx="230" cy="88" r="5"/><circle cx="216" cy="74" r="5"/><circle cx="244" cy="74" r="5"/><path d="M147 67h9m28 0h9"/></g>
+     <g id="keysArt" transform="translate(36 45)" fill="#151915"><rect width="268" height="100" rx="6"/>
+      <path d="M10 10h248v80H10ZM10 36h248M10 63h248M38 10v26m28-26v26m28-26v26m28-26v26m28-26v26m28-26v26m28-26v26m28-26v26M20 36v27m28-27v27m28-27v27m28-27v27m28-27v27m28-27v27m28-27v27m28-27v27m-177 0v27m29-27v27m131-27v27m29-27v27"/>
+      <path class="accent" stroke-width="0" fill="var(--yellow)" d="M41 13h22v20H41zM23 39h22v21H23zM51 39h22v21H51zM79 39h22v21H79Z"/></g>
+    </svg>
+   </div>
+   <div class="explain"><div class="scopeLine"><small id="scope"></small><button id="moreSettings" hidden></button></div><strong id="settingName"></strong><p id="helpText"></p></div>
+  </div>
+ </div>
+ <div class="tip"><span>i</span><p id="bindings"></p></div>
+ <div class="optionsBar">
+  <div class="saveState"><svg viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3ZM8 3v6h8V3M8 21v-7h8v7"/></svg><span id="saved" role="status">自动保存到本机</span></div>
+  <div class="shortcuts"><kbd id="switchHint">Q / E</kbd> 切换 <kbd id="moveHint">方向键</kbd> <span id="moveAction">调整</span></div>
+  <button id="resetOptions"><kbd id="resetHint">R</kbd> 恢复默认</button>
+  <button id="resume">继续探索 <svg viewBox="0 0 26 24"><path d="m4 3 8 9-8 9m10-18 8 9-8 9"/></svg></button>
+ </div>
+</dialog>
+<dialog id="captureKey" aria-labelledby="captureTitle">
+ <small id="captureType"></small><h2 id="captureTitle"></h2>
+ <div id="candidate"></div><p id="feedback" aria-live="polite"></p>
+ <div><button id="cancelKey" autofocus>取消</button><button id="swapKeys" hidden>交换键位</button></div>
+</dialog>
+<dialog id="journal"><div class="top"><small>OASIS　/　FIELD NOTES　01</small><button id="close" aria-label="关闭">×</button></div>
+<h2>层级档案 <small id="count"></small></h2>
+<div id="list"></div><article><h3 id="title"></h3><p id="description"></p><p id="instrument"></p>
+<a id="source" target="_blank" rel="noopener noreferrer">查阅原文 ↗</a>　<a href="./CREDITS.md" target="_blank">署名与改编说明 ↗</a></article>
+<button id="jump"></button>
+<p class="help">选层可直接测试，实地穿越需先靠近出口。在探索菜单中切换出口目标。手机左侧摇杆移动，右侧拖动环视。</p>
+</dialog><script type="module" src="./main.js"></script></body></html>

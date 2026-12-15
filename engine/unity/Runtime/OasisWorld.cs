@@ -16,7 +16,13 @@ namespace Oasis
         string scene,frame;
         float yaw,pitch;
         Vector3 target;
-        bool ready;
+        bool ready,menuOpen;
+        public void SetMenuOpen(bool open){
+            menuOpen=open;
+            if(!client)return;
+            client.SetMotion(Vector3.zero,view.transform.forward);
+            client.actions=new Actions{stop=open,dive=client.actions.dive,pitch=client.actions.pitch};
+        }
 
         static Vector3 Pos(float x,float z) => new Vector3(x,0,Protocol.LocalZ(z));
         void OnEnable(){
@@ -27,6 +33,7 @@ namespace Oasis
             if(client.Current!=null)Receive(client.Current);
         }
         void OnDisable(){
+            if(menuOpen)SetMenuOpen(false);
             client.Updated-=Receive;
             RemoveExcept(tiles,new HashSet<string>());RemoveExcept(guests,new HashSet<string>());
             scene=frame=null;ready=false;
@@ -34,7 +41,9 @@ namespace Oasis
         void Update(){
             if(!ready)return;
 #if ENABLE_LEGACY_INPUT_MANAGER
-            if(keyboard && Application.isFocused){
+            if(Application.isFocused && (Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.JoystickButton7)))
+                SetMenuOpen(!menuOpen);
+            if(!menuOpen && keyboard && Application.isFocused){
                 if(Input.GetMouseButton(0)){
                     yaw+=Input.GetAxisRaw("Mouse X")*sensitivity;
                     pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*sensitivity,-80,80);
@@ -43,6 +52,15 @@ namespace Oasis
                 var input=new Vector3((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),0,
                     (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0));
                 client.SetMotion(Quaternion.Euler(0,yaw,0)*input,view.transform.forward);
+                if(client.unified){
+                    client.actions.pitch=-pitch*Mathf.Deg2Rad;
+                    client.actions.sprint=client.Supports("action.sprint")&&Input.GetKey(KeyCode.LeftShift);
+                    client.actions.crouch=client.Supports("action.crouch")&&Input.GetKey(KeyCode.C);
+                    if(Input.GetKeyDown(KeyCode.Space)){
+                        if(client.Supports("action.dive"))client.actions.dive=!client.actions.dive;
+                        else if(client.Supports("action.jump"))client.actions.jump=true;
+                    }
+                }
                 if(Input.GetKeyDown(KeyCode.E))client.Activate();
                 if(Input.GetKeyDown(KeyCode.M))client.Assist();
             }
@@ -70,7 +88,7 @@ namespace Oasis
                 if(ready)view.transform.position+=shift;
                 scene=s.sceneId;
             }
-            target=Pos(s.self.x,s.self.z)+Vector3.up*1.63f;
+            target=Pos(s.self.x,s.self.z)+Vector3.up*(1.63f+(s.self.motion?.y??0)-.54f*(s.self.motion?.low??0)-s.self.depth);
             if(!ready||frame!=s.frame){
                 view.transform.position=target;frame=s.frame;ready=true;
                 yaw=-s.self.yaw*Mathf.Rad2Deg;pitch=0;
@@ -90,7 +108,9 @@ namespace Oasis
                     }
                     guests.Add(p.id,guest);
                 }
-                guest.position=Pos(p.x,p.z)+Vector3.up*.9f;
+                var half=.9f-.27f*(p.motion?.low??0);
+                guest.localScale=new Vector3(.5f,half,.5f);
+                guest.position=Pos(p.x,p.z)+Vector3.up*(half+(p.motion?.y??0)-p.depth);
                 guest.rotation=Quaternion.Euler(0,-p.yaw*Mathf.Rad2Deg,0);
             }
         }
@@ -113,8 +133,8 @@ namespace Oasis
                 Box("Wall",0,r.h/2,sign*(r.d/2+.08f),r.w,r.h,.16f);
             }
             foreach(var b in r.blocks){
-                var h=b.type=="bench" ? .48f : r.h;
-                Box(b.type,b.x,h/2,b.z,b.w,h,b.d);
+                var h=b.h>0?b.h:b.type=="bench" ? .48f : r.h;
+                Box(b.type,b.x,b.@base+h/2,b.z,b.w,h,b.d);
             }
             foreach(var door in r.doors)
                 Box("Door "+door.id,door.x,1.2f,door.z+.1f,2,2.4f,.15f);
@@ -122,7 +142,17 @@ namespace Oasis
         void OnGUI(){
             if(client.Current==null)return;
             var s=client.Current;
-            GUI.Label(new Rect(20,20,560,30),"OASIS   /   "+(string.IsNullOrEmpty(s.world)?"Level "+s.level:s.title)+"     "+(string.IsNullOrEmpty(s.near)?"":"E   "+s.hint));
+            if(!menuOpen){
+                if(Input.touchSupported && GUI.Button(new Rect(Screen.width-62,14,48,48),"II"))SetMenuOpen(true);
+                if(!string.IsNullOrEmpty(s.near))GUI.Label(new Rect(Screen.width/2-30,Screen.height*.58f,100,30),"E   穿越");
+                return;
+            }
+            var width=Mathf.Min(Screen.width-32,380f);
+            var left=(Screen.width-width)/2;
+            var top=Screen.height/2-76;
+            GUI.Box(new Rect(left,top,width,152),"OASIS   /   "+(string.IsNullOrEmpty(s.world)?"Level "+s.level:s.title));
+            GUI.Label(new Rect(left+20,top+42,width-40,30),string.IsNullOrEmpty(s.near)?"Esc   返回游戏":"E   "+s.hint);
+            if(GUI.Button(new Rect(left+20,top+88,width-40,44),"继续探索"))SetMenuOpen(false);
         }
     }
 }

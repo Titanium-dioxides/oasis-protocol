@@ -44,6 +44,7 @@ export function planRoute(map,start,door){
 }
 
 export function explorer({stop,turn,position,request,note}){
+  const guest=document.body.dataset.runtime==='public';
   const panel=$('panel'),way=$('waypoint'),collection=$('collection');
   let state,map,target,path=[],metrics,view='routes',seen=0,loaded=false,lastDraw=0;
   let lastDistance=Infinity,lastProgress=0,feedbackBusy=false;
@@ -118,6 +119,7 @@ export function explorer({stop,turn,position,request,note}){
   }
   let lastGoal;
   function goal(){
+    if(guest)return;
     const done=state?.world==='oasis/afterglow'&&state.assets.includes('oasis/tide-glass');
     const key=[state?.world,done,loaded,state?.identified].join('/');
     if(key===lastGoal)return;
@@ -157,7 +159,7 @@ export function explorer({stop,turn,position,request,note}){
   }
   async function poll(){
     try{
-      const r=await fetch('/runtime',{signal:AbortSignal.timeout(4000)});
+      const r=await fetch(guest?'/play/runtime':'/runtime',{signal:AbortSignal.timeout(4000)});
       if(!r.ok)throw Error();
       metrics=await r.json();showNotice();
       if(panel.open&&view==='routes'&&!$('destinations').contains(document.activeElement))routes();
@@ -203,7 +205,7 @@ export function explorer({stop,turn,position,request,note}){
       }
       collection.hidden=!['oasis/afterglow','oasis/stillwater'].includes(data.world);
       $('tag').textContent='已连接　·　同场 '+(data.peers.length+1)+' 人';
-      $('guide').textContent=data.assets.length?'已携带 '+data.assets.map(a=>names[a]??a).join('、')+'。':'当前没有向此世界共享物品。';
+      $('guide').textContent=guest?'访客试玩 · 选择目的地即可开始步行引导。':data.assets.length?'已携带 '+data.assets.map(a=>names[a]??a).join('、')+'。':'当前没有向此世界共享物品。';
       $('guide').dataset.assets=data.assets.join(',');
       goal();
     },

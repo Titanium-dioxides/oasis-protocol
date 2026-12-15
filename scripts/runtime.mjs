@@ -25,7 +25,7 @@ try{
   await page.waitForSelector('#space[data-world="oasis/afterglow"]');
   const withIdentity=process.argv.includes('--identity');
   if(withIdentity){
-    await page.click('#identity-button');
+    await page.keyboard.press('Escape');await page.click('#identity-button');
     await page.fill('#nickname','远汐');
     await page.getByLabel('深海蓝').click();
     const archive=page.locator('fieldset').filter({hasText:'余晖档案馆'});
@@ -45,7 +45,7 @@ try{
   await page.waitForSelector('#space[data-world="oasis/stillwater"]');
   await page.locator('#action').waitFor({state:'hidden'});
   await approach();
-  await page.click('#menu');
+  await page.keyboard.press('Escape');await page.click('#menu');
   await page.click('#handover');
   const code=await page.getByLabel('一次性交接码').inputValue();
   assert.equal(code.length,32);

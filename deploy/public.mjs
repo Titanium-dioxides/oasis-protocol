@@ -7,7 +7,10 @@ import { gzipSync } from 'node:zlib';
 
 const { OASIS_BIND: bind, OASIS_PUBLIC_IP: ip } = process.env;
 if (!isIPv4(bind) || !isIPv4(ip) || bind === '0.0.0.0') throw Error('Expected explicit IPv4 addresses');
-const authority = ip + ':4173';
+const preview=process.env.OASIS_PLAY_PREVIEW==='1';
+if(preview&&(bind!=='127.0.0.1'||ip!==bind))throw Error('Preview requires loopback');
+const port=preview?4297:4173;
+const authority = ip + ':'+port;
 const local = 'http://127.0.0.1:4173';
 const hubEnabled=process.env.OASIS_HUB==='1';
 const hub='http://127.0.0.1:4188';
@@ -25,6 +28,9 @@ for (const name of ['/', '/journey', '/genesis.js','/genesis.css','/architecture
   assets.set(name, { data, gzip: gzipSync(data), type: response.headers.get('content-type') });
 }
 
+const play=process.env.OASIS_PLAY==='1'?await (await import('./play-gateway.mjs')).preparePlay(assets,hubEnabled):null;
+const unified=play&&process.env.OASIS_UNIFIED==='1'?
+  (await import('./unified-gateway.mjs')).prepareUnified(assets):null;
 const clients = new Map();
 function allowed(address, cost) {
   const now = Date.now();
@@ -51,8 +57,15 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; "+framePolicy);
   if (req.headers.host !== authority) return reply(403, 'HOST');
-  const asset = assets.get(req.url);
+  const route=unified&&req.url.startsWith('/backrooms/?')?'/backrooms/':req.url;
+  const asset = assets.get(route);
   if (!allowed(req.socket.remoteAddress, asset?.data.length > 200000 || req.url.endsWith('.wasm') ? 12 : 1)) return reply(429, 'BUSY');
+  if(unified&&req.url==='/backrooms'&&req.method==='GET'){
+    res.writeHead(302,{location:'/backrooms/'});return res.end();
+  }
+  if(unified&&(req.url==='/v2/spatial'||req.url==='/.well-known/oasis-unified.json'))
+    return unified(req,reply,allowed,authority);
+  if(play&&req.url.startsWith('/play/')&&!asset)return play(req,reply,allowed,authority);
   if(godotAsset(req,res,project))return;
   if(hubEnabled && (req.url==='/creator'||req.url.startsWith('/creator/'))){
     if(req.url==='/creator'){res.writeHead(302,{location:'/creator/'});return res.end();}
@@ -118,4 +131,4 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
   } catch { reply(503, 'OFFLINE'); }
 });
 server.maxConnections = 300;
-server.listen(4173, bind);
+server.listen(port, bind);

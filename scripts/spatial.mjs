@@ -37,12 +37,12 @@ try{
     await forward(page,-11.9);
     const prompt=page.locator('#action');
     await prompt.waitFor();
-    assert((await prompt.innerText()).includes(name));
+    assert((await prompt.getAttribute('aria-label')).includes(name));
     await page.keyboard.press('e');
     await page.waitForFunction(()=>Number(document.querySelector('#space').dataset.position.split(',')[1])>5);
   }
   async function assist(page){
-    await page.click('#menu');await page.click('#assist');await level(page,1);
+    await page.keyboard.press('Escape');await page.click('#menu');await page.click('#assist');await level(page,1);
   }
   a=await visit();await shot(a,'empty');b=await visit();
   await peers(a,0);await peers(b,0);

@@ -57,11 +57,11 @@ export function layout(level,seed=0){
 export function doorway(map,p){
   return map.doors.find(d=>Math.abs(d.x-p.x)<1.55&&p.z>=d.z&&p.z-d.z<2.4);
 }
-export function walk(map,p,x,z,dt){
+export function walk(map,p,x,z,dt,overlaps){
   const distance=travelSpeed*Math.min(.35,Math.max(0,dt))/Math.max(1,Math.hypot(x,z));
   const r=.32;
-  const open=(a,b)=>(!map.level||(Math.abs(a)<=map.width-r&&Math.abs(b)<=map.depth-r))&&
-    !map.blocks.some(o=>Math.abs(a-o.x)<o.w/2+r&&Math.abs(b-o.z)<o.d/2+r);
+  const open=(a,b)=>(!(map.bounded??Boolean(map.level))||(Math.abs(a)<=map.width-r&&Math.abs(b)<=map.depth-r))&&
+    !map.blocks.some(o=>Math.abs(a-o.x)<o.w/2+r&&Math.abs(b-o.z)<o.d/2+r&&(!overlaps||overlaps(o)));
   const steps=Math.ceil(distance/.15);
   for(let i=0;i<steps;i++){
     const a=p.x+x*distance/steps,b=p.z+z*distance/steps;

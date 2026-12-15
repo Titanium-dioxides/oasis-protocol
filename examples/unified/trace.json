@@ -1,0 +1,122 @@
+[
+  {
+    "request": {
+      "version": "oasis-unified/2.0.0",
+      "op": "enter",
+      "level": 0
+    },
+    "response": {
+      "seq": 0,
+      "frame": "example-frame",
+      "level": 0,
+      "seed": 0,
+      "sceneId": "8324e0c34da7a2208c83e91635c052fa",
+      "near": "",
+      "hint": "",
+      "settings": {
+        "format": "oasis-settings/0.1.0",
+        "world": "museum/lobby",
+        "capabilities": [
+          "action.move",
+          "action.activate"
+        ]
+      },
+      "regions": [
+        {
+          "key": "0",
+          "x": 0,
+          "z": 0,
+          "w": 18,
+          "d": 16,
+          "h": 4,
+          "bounded": true,
+          "blocks": [
+            {
+              "x": 2,
+              "z": 0,
+              "w": 2,
+              "d": 2,
+              "h": 2,
+              "type": "plinth"
+            }
+          ],
+          "doors": [
+            {
+              "id": "garden",
+              "title": "Garden",
+              "label": "Garden",
+              "x": 0,
+              "z": -7.7
+            }
+          ]
+        }
+      ],
+      "version": "oasis-unified/2.0.0",
+      "revision": 1,
+      "base": 0,
+      "session": "example-session",
+      "self": {
+        "x": 0,
+        "z": 4,
+        "yaw": 0
+      },
+      "peers": []
+    }
+  },
+  {
+    "request": {
+      "version": "oasis-unified/2.0.0",
+      "op": "step",
+      "session": "example-session",
+      "seq": 1,
+      "actions": {
+        "x": 0,
+        "z": -1,
+        "yaw": 0
+      },
+      "frame": "example-frame",
+      "known": "8324e0c34da7a2208c83e91635c052fa",
+      "ack": 1
+    },
+    "response": {
+      "seq": 1,
+      "frame": "example-frame",
+      "level": 0,
+      "seed": 0,
+      "sceneId": "8324e0c34da7a2208c83e91635c052fa",
+      "near": "",
+      "hint": "",
+      "version": "oasis-unified/2.0.0",
+      "revision": 2,
+      "base": 1,
+      "patch": [
+        {
+          "id": "self",
+          "motion": {
+            "y": 0,
+            "air": false,
+            "vy": 0,
+            "low": 0,
+            "run": 0,
+            "speed": 0,
+            "pitch": 0,
+            "forward": 0,
+            "side": 0
+          }
+        }
+      ],
+      "removed": []
+    }
+  },
+  {
+    "request": {
+      "version": "oasis-unified/2.0.0",
+      "op": "leave",
+      "session": "example-session"
+    },
+    "response": {
+      "version": "oasis-unified/2.0.0",
+      "left": true
+    }
+  }
+]

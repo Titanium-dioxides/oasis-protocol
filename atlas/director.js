@@ -1,4 +1,5 @@
 import {callDiscovered,discover,requireThat as check} from '../src/federation.js';
+import {validate as validateSettings} from '../sdk/settings.js';
 import {negotiate,validate} from '../sdk/interop.js';
 import {address,checkKey} from '../sdk/registry.js';
 import {RUNTIME,localDevice,token,validAssets,validId} from '../src/runtime-world.js';
@@ -74,12 +75,12 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     catch{event('release-timeout',instance.peer.node);} // Independent leases expire at the worker.
   }
   function visible(s,known){
-    const {regions,sceneId,level,frame,world,title,near,hint,self,peers}=s.view;
+    const {regions,settings,sceneId,level,frame,world,title,near,hint,self,peers}=s.view;
     return {version:protocol,sdk:ENGINE_VIEW,seed:0,sceneId,level,frame,world,title,near,hint,self,peers,
       seq:s.seq,traveller:s.traveller,assets:s.assets,instance:s.instance.peer.node,identified:Boolean(s.player),
       engine:s.choice.engine,basis:s.choice.basis,
       ...(!known&&s.player&&!s.delegated?{collection:s.player.receipts.map(r=>r.award.asset)}:{}),
-      ...(known===sceneId?{}:{regions})};
+      ...(known===sceneId?{}:{regions,...(settings?{settings}:{})})};
   }
   async function assign(s,world,device){
     const group=pool.filter(p=>p.peer.world===world);
@@ -113,6 +114,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
         check(!operations.status(p.peer.node).until,'DRAINING');
         check(view.traveller===traveller&&JSON.stringify(view.assets)===JSON.stringify(assets)&&
           view.world===world&&view.sceneId===p.peer.release&&view.regions?.length===1&&view.frame,'BAD_ADMISSION');
+        if(view.settings!==undefined)check(validateSettings(view.settings).world===world,'BAD_ADMISSION');
         return {...place,choice,view,assets,device,wire:0};
       }catch(e){
         if(e.message==='SPACE_FULL')full=true;
@@ -132,7 +134,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     const input={visit:s.visit,frame,seq:++s.wire,x,z,yaw,known:s.view.sceneId};
     const view=await rpc(s.instance,'move',input);
     check(view.frame===s.view.frame&&view.world===s.view.world&&view.sceneId===s.view.sceneId,'BAD_SNAPSHOT');
-    s.view={...view,regions:s.view.regions};
+    s.view={...view,regions:s.view.regions,settings:s.view.settings};
     return visible(s,known);
   }
   async function transfer(s,edge,device,redeem){

@@ -45,3 +45,23 @@ dialog a,dialog button{display:block;text-align:left;padding:14px 12px;border-to
 @media(pointer:coarse),(max-width:760px){footer{display:none}#joystick{display:block}nav{gap:5px}nav button{width:37px;height:37px}.brand{gap:9px;font-size:15px}#action{bottom:12%;left:auto;right:5%;transform:none;font-size:14px}}
 @media(max-height:500px){section{display:none}#joystick{bottom:10%}}
 [hidden]{display:none!important}
+#pauseTouch{display:none}
+@media(any-pointer:coarse){
+ #pauseTouch{display:grid;place-items:center;position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;background:#13140f70;border:1px solid #fff3}
+}
+#pause{padding:24px;max-height:92dvh;width:min(480px,92vw);background:#141f1cf5;color:#fff9e9;scrollbar-color:#758683 transparent}
+#pause::backdrop{backdrop-filter:blur(6px);background:#0a11126b}
+#pause[open]{display:flex;flex-direction:column;gap:16px}
+#pause :is(header,section,footer,#collection,#waypoint,#broadcast){position:static;transform:none;max-width:100%;flex-shrink:0}
+#pause header{flex-wrap:wrap;gap:12px}
+#pause section{display:block;order:-1}
+#pause h1{font-size:28px;margin:7px 0}
+#pause .brand{display:none}
+#pause nav{flex-wrap:wrap}
+#pause nav button{width:auto;min-width:42px;padding:0 10px;border:1px solid #fff3}
+#pause footer{font-size:12px;gap:12px;flex-wrap:wrap}
+#pause :is(#collection,#waypoint,#broadcast):not([hidden]){display:flex;border-radius:8px;min-height:42px;width:100%}
+#pause #collection strong{display:block}
+#pause #continue{padding:13px;text-align:center;background:#f9dfa5;border-radius:6px;color:#232b20;font-weight:600}
+body:has(dialog[open]) :is(#aim,#joystick,#action,#pauseTouch){visibility:hidden}
+@media(pointer:fine){body #action{background:none;border:0;box-shadow:none;text-shadow:0 1px 5px black;backdrop-filter:none}}

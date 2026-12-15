@@ -1,5 +1,15 @@
 # 参与绿洲协议
 
+## 三种共创方式
+
+不写代码也能参与。可以先在 [Issues](https://github.com/Titanium-dioxides/oasis-protocol/issues) 搜索已有提案，再选择一个入口。提交公开的设定或素材时，请写明作者、原文、授权和改动。
+
+1. **[完善后室](https://github.com/Titanium-dioxides/oasis-protocol/issues/new?template=backrooms.md)**。写下层级、位置、现在发生的事和你想改的一处细节。例如「Level 1 的两个出口在远处太像了，我画了两套不同的地面标记」。对照[原文与改编表](series/backrooms/CREDITS.md)，区分原文设定和你的原创想法。改编内容按 CC BY-SA 3.0 共享。
+2. **[共建绿洲平台](https://github.com/Titanium-dioxides/oasis-protocol/issues/new?template=platform.md)**。告诉我们你用的引擎、设备和版本，附上最短复现步骤。例如「切换到不支持跳跃的世界后，手柄的跳跃提示仍在」。涉及协议时请附最小消息样例，去掉个人信息。
+3. **[创作自己的世界](https://github.com/Titanium-dioxides/oasis-protocol/issues/new?template=world.md)**。写一个场景、一条规则和一扇入口。例如「月光海里，人只能看见别人脚下的路。旅馆里那台只在满月运行的电梯通向这里」。可用[创作工具](CREATOR.md)制作世界包，按[创作者中心指南](HUB.md)试投。新世界可以有独立的题材、规则和授权。试投后需审核。
+
+修改后室代码时，请阅读[源码地图与许可范围](series/backrooms/)，运行 `npm run test:backrooms`。改动操作或画面时，请再运行对应浏览器测试。PR 中说明修改的层级、复现步骤和测试结果，便于别人实际走一遍。
+
 欢迎用中文或英文提出问题。最有帮助的反馈来自一次具体交接，例如“在我的引擎里，阿澄已经拿到钥匙，但导演导出的清单仍然写着旅人持有”。
 
 ## 做一份独立的世界包

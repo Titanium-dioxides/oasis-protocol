@@ -1,0 +1,103 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--gold:#ffe18c;--pad:clamp(21px,3.6vw,64px);font:14px system-ui,"Microsoft YaHei",sans-serif;background:#0d1010;color:#fff9e7}
+body{margin:0;overflow:hidden;user-select:none}
+#screen,#lens{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#lens{pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 37%,#18140636 76%,#05060566),linear-gradient(#090b0d87,transparent 23%,transparent 64%,#080a0dca)}
+button{color:inherit;cursor:pointer;font:inherit;border:0;background:none;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold)}
+.top{display:flex;align-items:center}
+button:hover,#guide:hover{background:#191e1cd9}
+#action button{background:#171b19a6;border:1px solid #fff5c44d;border-radius:6px;padding:11px 16px;font-size:13px}
+#notice,#action{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap}
+#heading,#stats,#controls,small{font:12px ui-monospace,Consolas,monospace;letter-spacing:.14em}
+#aim{position:fixed;top:50%;left:50%;height:4px;width:4px;border-radius:50%;background:#fff9e2;box-shadow:0 0 2px #111;pointer-events:none}
+#notice{top:17%;white-space:normal;max-width:88vw;width:max-content;text-align:center;padding:11px 18px;background:#121413d9;border-radius:6px;pointer-events:none}
+#action{gap:10px;bottom:22%}#action #use,#jump{background:#ffe59c;color:#231f16;font-weight:600}
+#journal{width:min(650px,94vw);max-height:92dvh;background:#171b1afc;border:1px solid #fff3;border-radius:12px;color:inherit;padding:24px 28px;scrollbar-color:#63665b transparent}
+#journal::backdrop{background:#090b0c99;backdrop-filter:blur(7px)}
+.top{justify-content:space-between;color:var(--gold)}#close{font-size:24px;width:32px;height:32px;color:white}
+h2{font-size:25px;font-weight:500;margin:12px 0 18px}#count{font-size:12px;margin-left:10px;color:#c3c5ba}
+#list{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#list button{border:1px solid #fff2;border-radius:4px;text-align:left;padding:10px 8px;font-size:13px;color:#dbddcf}
+#list b{font:14px Consolas;margin-right:9px;color:#bbbcb1}
+#list .selected{background:#ffe59c18;border-color:#ffd781;color:var(--gold)}
+#list .seen b{color:#ffe59c}
+article{padding:12px 0 20px}article p,.help{color:#c8cabe;line-height:1.7;margin:6px 0 9px;font-size:13px}
+h3{margin:9px 0 6px}a{color:#d9c693;font-size:12px;text-underline-offset:3px}
+#jump{width:100%;padding:12px;border-radius:5px}.help{margin:12px 0 0;color:#afb2a7}
+#pad{display:none;position:fixed;left:var(--pad);bottom:24%;border-radius:100%;width:108px;height:108px;background:#1113;border:1px solid #fff7;touch-action:none}
+#pad i{width:38px;height:38px;border-radius:100%;background:#fff8;border:1px solid #fffb}
+
+button{-webkit-tap-highlight-color:transparent}
+#touchMoves{display:none;position:fixed;right:var(--pad);bottom:19%;gap:8px}
+#touchMoves button{border:1px solid #fff6;background:#171b1999;border-radius:50%;width:52px;height:52px;font-size:13px;touch-action:none}
+#touchMoves button[aria-pressed=true]{background:var(--gold);color:#181b1a}
+body[data-device="touch"] #pad{display:grid;place-items:center}
+body[data-device="touch"] #touchMoves{display:flex}
+body[data-device="touch"] #controls{display:none}
+body[data-device="touch"] #action{bottom:calc(19% + 66px)}
+
+#screen{cursor:crosshair}
+@media(max-width:660px){
+ #action{left:auto;right:16px;transform:none;flex-direction:column;bottom:25%}
+ #action button{white-space:normal;max-width:49vw;padding:10px}#journal{padding:15px}
+ #list{grid-template-columns:1fr 1fr}#list button{font-size:12px}
+}
+@media(max-height:525px){body[data-device=touch] #action{bottom:42%;flex-direction:row}#touchMoves{bottom:23%}#touchMoves button{width:44px;height:44px}#pad{bottom:26%;height:78px;width:78px}#action{left:auto;right:16px;transform:none;bottom:30%}}
+
+/* Exploration view. Only actionable touch controls and optional accessibility cues stay on screen. */
+#pauseTouch,#action{display:none}
+#controls span{display:inline-block;margin-right:1em;white-space:nowrap}
+body[data-device=touch] #action{display:flex}
+body[data-device=touch] #pauseTouch{
+ display:grid;place-items:center;position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));
+ width:44px;height:44px;border-radius:50%;background:#13140f70;color:#fffde8ca;border:1px solid #fff3
+}
+#pauseTouch svg{width:20px;stroke:currentColor;stroke-width:3}
+#interactHint{position:fixed;top:57%;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.08em;pointer-events:none;text-shadow:0 1px 4px #111,0 0 7px #111}
+body[data-device=touch] #interactHint,body:has(dialog[open])>:not(dialog,#screen,#lens){visibility:hidden}
+#pause{
+ color:#fffbee;background:linear-gradient(115deg,#21231ff7,#131614f7 72%);width:min(820px,93vw);max-height:92dvh;
+ border:1px solid #fff4c13d;border-radius:12px;padding:clamp(22px,4vw,44px);box-shadow:0 20px 70px #090b0844;
+ scrollbar-color:#8b856f transparent
+}
+#pause[open]{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(24px,5vw,58px);align-items:center}
+#pause::backdrop{background:#0a0b0975;backdrop-filter:blur(7px)}
+body:has(#journal[open],#tuning[open]) #pause{visibility:hidden}
+#pause .mark,.index,#guide,.pauseActions button{display:flex;align-items:center}
+.mark{gap:12px;font:700 16px Arial;letter-spacing:.2em}
+.mark svg{width:25px;color:var(--gold)}
+.mark span{color:#cecec3;font:13px system-ui;letter-spacing:.16em;border-left:1px solid #fff3;padding-left:14px}
+.index{margin:34px 0 0;gap:8px;letter-spacing:.13em;font:600 14px Consolas,monospace;color:var(--gold)}
+#type{font:12px system-ui;letter-spacing:.08em;border-left:1px solid #fff4;padding-left:12px;margin-left:4px;color:#d9d9cf}
+h1{font:500 clamp(28px,3.1vw,42px)/1.2 SimSun,serif;letter-spacing:.08em;margin:12px 0 6px}
+#english{color:#bbbdb4;letter-spacing:.18em;text-transform:uppercase}
+#guide{margin-top:24px;gap:14px;text-align:left;padding:15px 0;width:100%;border-block:1px solid #fff2}
+#guide svg{width:25px;height:25px;fill:var(--gold)}
+#guide small{color:#eedca8;font-size:11px}
+#guide strong{display:block;font-size:14px;margin-top:3px;font-weight:500}
+#guideNote{color:#d1d2c6;font-size:13px;line-height:1.6}
+#readout{margin-left:auto}
+#stats,#controls{margin-top:14px;font-size:12px;line-height:1.85;color:#b9bcb2;letter-spacing:.02em}
+.pauseActions button{width:100%;gap:12px;text-align:left;font-size:15px;padding:0 18px;height:50px;border-radius:6px;background:#ffffff08;border:1px solid #fff2}
+.pauseActions button+button{margin-top:9px}
+.pauseActions svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.pauseActions button:hover,.pauseActions button:focus-visible{background:#ffffff17}
+.pauseActions kbd,#audio span{margin-left:auto;font:12px system-ui;color:#bfc1b8}
+#continue{background:var(--gold);color:#232417;font-weight:650;letter-spacing:.09em}
+#continue:hover{background:#ffedb7}
+#continue kbd{color:inherit}
+#audio span:after{content:"已关闭"}
+#audio[aria-pressed=true] span:after{content:"已开启";color:var(--gold)}
+body[data-device=touch] #pause kbd,body[data-device=gamepad] #journalKey{display:none}
+@media(max-width:600px){
+ #pause[open]{grid-template-columns:1fr;gap:18px;width:min(420px,92vw)}
+ .index{margin-top:22px}#guide{margin-top:16px;padding:10px 0}
+ .pauseActions button{height:46px}
+}
+@media(max-height:525px){
+ #pause{padding:18px 22px}
+ .index{margin-top:15px}#guide{margin-top:14px;padding:8px 0}h1{font-size:26px;margin:7px 0}
+ .pauseActions button{height:42px}#stats,#controls{margin-top:8px;font-size:11px}
+}

@@ -1,6 +1,13 @@
 extends Node3D
 
 const Region = preload("res://Region.gd")
+const UNIFIED = "oasis-unified/2.0.0"
+var unified = false
+var capabilities = []
+var jump_edge = false
+var underwater = false
+var saw_crouch = false
+var saw_jump = false
 const PROFILE = "oasis-engine-view/1.7.0"
 const SPATIAL = "oasis-spatial/1.6.1"
 const TITLES = ["初始空间", "交汇层", "静水浴场"]
@@ -10,6 +17,12 @@ var camera = Camera3D.new()
 var hint = Label.new()
 var title = Label.new()
 var status = Label.new()
+var menu_open = false
+var shade = ColorRect.new()
+var resume_button = Button.new()
+var leave_button = Button.new()
+var dot = Label.new()
+var interaction = Label.new()
 var env = Environment.new()
 var regions = {}
 var peers = {}
@@ -61,6 +74,10 @@ func _ready():
             claim_test = arg == "--claim-test"
         if arg == "--verify":
             verify = true
+        if arg == "--unified":
+            unified = true
+        if arg.begins_with("--level="):
+            start_level = int(arg.trim_prefix("--level="))
         if arg == "--concourse":
             start_level = 1
     add_child(request)
@@ -81,10 +98,27 @@ func _ready():
     light.rotation_degrees = Vector3(-56,35,0)
     light.light_energy = 0.55
     add_child(light)
+    shade.color = Color(0.03,0.04,0.03,0.68)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(shade)
+    shade.hide()
+    for button in [resume_button, leave_button]:
+        button.size = Vector2(240,52)
+        button.add_theme_font_size_override("font_size",19)
+        button.hide()
+        add_child(button)
+    resume_button.text = "继续探索"
+    resume_button.position = Vector2(456,281)
+    resume_button.pressed.connect(set_menu.bind(false))
+    leave_button.text = "离开世界"
+    leave_button.position = Vector2(456,349)
+    leave_button.pressed.connect(func(): closing = true)
+    hud(interaction,Vector2(532,398),18)
+    interaction.text = "E   穿越"
+    interaction.hide()
     hud(title,Vector2(37,29),24)
     hud(hint,Vector2(37,590),21)
     hud(status,Vector2(37,646),16)
-    var dot = Label.new()
     hud(dot,Vector2(571,341),20)
     dot.text = "·"
     title.text = "OASIS     /     1.9.0"
@@ -119,17 +153,44 @@ func finish():
     else:
         send("leave",Vector2.ZERO)
 
+func set_menu(active: bool):
+    menu_open = active
+    queued = ""
+    jump_edge = false
+    timer = 0
+    for item in [shade, title, hint, status, resume_button, leave_button]:
+        item.visible = active
+    dot.visible = not active
+    interaction.visible = not active and near_door != ""
+    if active:
+        resume_button.grab_focus()
+
 func _input(event):
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+        if session != "":
+            set_menu(not menu_open)
+        elif not claiming:
+            closing = true
+        return
+    if event is InputEventJoypadButton and event.pressed and session != "":
+        if event.button_index == JOY_BUTTON_START or (menu_open and event.button_index == JOY_BUTTON_B):
+            set_menu(not menu_open)
+            return
+    if menu_open or claiming:
+        return
     if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
         yaw = wrapf(yaw-event.relative.x*0.004,-PI,PI)
         pitch = clampf(pitch-event.relative.y*0.004,-1.3,1.3)
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_E and near_door != "":
             queued = "use"
-        if event.keycode == KEY_M and not independent:
+        if event.keycode == KEY_SPACE and unified:
+            if "action.dive" in capabilities:
+                underwater = not underwater
+            elif "action.jump" in capabilities:
+                jump_edge = true
+        if event.keycode == KEY_M and not independent and not unified:
             queued = "assist"
-        if event.keycode == KEY_ESCAPE:
-            closing = true
 
 func redeem(value: String):
     if busy or value.length() != 32:
@@ -151,15 +212,42 @@ func send(op: String, axis: Vector2):
         seq += 1
         body.merge({"session":session,"seq":seq,"frame":frame,"known":known,
             "x":axis.x,"z":axis.y,"yaw":yaw,"door":near_door})
+    if unified:
+        body = {"version":UNIFIED, "op":op}
+        if op == "enter":
+            body.level = start_level
+        else:
+            body.session = session
+            if op != "leave":
+                body.merge({"seq":seq,"frame":frame,"known":known})
+                var actions = {"x":axis.x,"z":axis.y,"yaw":yaw,"pitch":pitch}
+                if "action.jump" in capabilities:
+                    actions.jump = jump_edge or (verify and saw_crouch and not saw_jump)
+                if "action.crouch" in capabilities:
+                    actions.crouch = not saw_crouch if verify else Input.is_key_pressed(KEY_C)
+                if "action.sprint" in capabilities:
+                    actions.sprint = Input.is_key_pressed(KEY_SHIFT)
+                if "action.dive" in capabilities:
+                    actions.dive = underwater
+                if op == "use":
+                    body.door = near_door
+                if menu_open:
+                    actions.stop = true
+                    actions.erase("crouch")
+                    actions.erase("sprint")
+                    actions.erase("jump")
+                body.actions = actions
+                jump_edge = false
     var headers = ["Content-Type: application/json","Origin: "+url]
     busy = true
-    var err = request.request(url+"/spatial",headers,HTTPClient.METHOD_POST,JSON.stringify(body))
+    var err = request.request(url+("/v2/spatial" if unified else "/spatial"),headers,HTTPClient.METHOD_POST,JSON.stringify(body))
     if err != OK:
         failed("网络不可用")
 
 func failed(why: String):
     busy = false
     timer = 1.8
+    status.show()
     status.text = why+"   /   "+url
     if verify or claim_test:
         printerr(why)
@@ -194,7 +282,9 @@ func receive(result, code, _headers, bytes):
     if data.get("left",false):
         if claim_test:
             print("OASIS_HANDOVER_OK")
-        if verify:
+        if unified and verify:
+            print("OASIS_UNIFIED_GODOT_OK")
+        elif verify:
             print("OASIS_NATIVE_OK 0 / 1 / 2 / 1 / 0 / continuous / leave")
         get_tree().quit()
         return
@@ -219,7 +309,13 @@ func receive(result, code, _headers, bytes):
             closing = true
 
 func apply_snapshot(data: Dictionary):
-    if data.get("sdk") != PROFILE or data.get("version") != SPATIAL:
+    if unified:
+        if data.get("version") != UNIFIED or data.get("base") != 0:
+            failed("Invalid unified response")
+            return false
+        if data.has("settings"):
+            capabilities = data.settings.capabilities
+    elif data.get("sdk") != PROFILE or data.get("version") != SPATIAL:
         failed("需要 OASIS Engine SDK 1.7.0 宿主")
         return false
     if not data.has("seq") or int(data.seq) <= last_ack:
@@ -240,6 +336,8 @@ func apply_snapshot(data: Dictionary):
     frame = data.frame
     var shift = Vector3.ZERO
     if entered:
+        jump_edge = false
+        underwater = false
         rebased = false
         queued = ""
         for tile in regions.values():
@@ -256,7 +354,7 @@ func apply_snapshot(data: Dictionary):
                 add_child(tile)
                 if data.has("world"):
                     r["title"] = data.title
-                tile.populate(r,level)
+                tile.populate(r,(0 if level == 0 else 1) if unified else level)
                 regions[r.key] = tile
             regions[r.key].position = origin
             keep[r.key] = true
@@ -268,18 +366,24 @@ func apply_snapshot(data: Dictionary):
         if not entered and not shift.is_zero_approx():
             camera.position += shift
             rebased = true
-        if verify and regions.size() != (9 if level == 0 else 1):
+        if verify and not unified and regions.size() != (9 if level == 0 else 1):
             failed("Wrong region count")
             return false
-    target = Vector3(data.self.x,1.63,data.self.z)
+    var motion = data.self.get("motion",{})
+    target = Vector3(data.self.x,1.63+motion.get("y",0.0)-motion.get("low",0.0)*0.54-data.self.get("depth",0),data.self.z)
+    if unified and verify:
+        saw_crouch = saw_crouch or motion.get("low",0.0) > 0.55
+        saw_jump = saw_jump or motion.get("y",0.0) > 0.1
+        if saw_jump and not motion.get("air",false):
+            closing = true
     if entered:
         yaw = data.self.yaw
         pitch = 0
         camera.position = target
         env.fog_light_color = Color("c8b687") if level==0 else Color("b1cfcd")
-        env.fog_density = [0.043,0.018,0.023][level]
+        env.fog_density = 0.03 if unified else [0.043,0.018,0.023][level]
         env.background_color = env.fog_light_color
-        title.text = "OASIS     /     LEVEL 0%d     %s" % [level,TITLES[level]]
+        title.text = "OASIS  /  "+data.settings.world if unified else "OASIS     /     LEVEL 0%d     %s" % [level,TITLES[level]]
         if data.has("world"):
             title.text = "OASIS     /     "+data.title+"     ·     "+data.instance
             if data.self.has("name"):
@@ -304,7 +408,10 @@ func apply_snapshot(data: Dictionary):
                 tag.position.y = 1.2
                 avatar.add_child(tag)
             peers[p.id] = avatar
-        peers[p.id].position = Vector3(p.x,0.9,p.z)
+        var pose = p.get("motion",{})
+        var height = 0.9-0.27*pose.get("low",0)
+        peers[p.id].scale.y = height/0.9
+        peers[p.id].position = Vector3(p.x,height+pose.get("y",0)-p.get("depth",0),p.z)
         peers[p.id].rotation.y = p.yaw
         visible_ids[p.id] = true
     for key in peers.keys():
@@ -313,7 +420,7 @@ func apply_snapshot(data: Dictionary):
             peers.erase(key)
     near_door = data.near
     hint.text = ("E    进入 "+str(data.hint)) if near_door != "" else ""
-    if near_door == "" and not verify:
+    if near_door == "" and not verify and not unified:
         if level == 0 and not rebased:
             hint.text = "出生点左前方有一扇绿门    /    找到 LEVEL 01"
         elif level == 1:
@@ -323,11 +430,33 @@ func apply_snapshot(data: Dictionary):
     if data.has("world"):
         if near_door == "":
             hint.text = "沿门牌指引前进    /    已携带 %d 项授权资产" % data.assets.size()
-        status.text = "WASD 移动     鼠标拖动环视     E 进入     Esc 离开      /      附近 %d 人" % peers.size()
+        status.text = "WASD 移动     鼠标拖动环视     E 进入     Esc 菜单      /      附近 %d 人" % peers.size()
     if data.has("href"):
         hint.text = "请在浏览器打开创作者中心    "+url+"/creator/"
     if not data.has("world"):
-        status.text = "WASD 移动     鼠标拖动环视     E 进入     M 辅助穿越     Esc 离开      /      附近 %d 人" % peers.size()
+        status.text = "WASD 移动     鼠标拖动环视     E 进入     M 辅助穿越     Esc 菜单      /      附近 %d 人" % peers.size()
+    if unified:
+        status.text = "WASD 移动    E 穿越    Esc 菜单    /    附近 %d 人" % peers.size()
+        if "action.jump" in capabilities:
+            status.text += "    空格跳跃"
+        if "action.crouch" in capabilities:
+            status.text += "    按住 C 蹲伏"
+        if "action.dive" in capabilities:
+            status.text += "    空格潜浮"
+    title.visible = menu_open
+    status.visible = menu_open
+    hint.visible = menu_open or data.has("href")
+    interaction.visible = not menu_open and near_door != ""
+    if unified and verify and entered:
+        var esc = InputEventKey.new()
+        esc.keycode = KEY_ESCAPE
+        esc.pressed = true
+        _input(esc)
+        if not menu_open or not title.visible or closing:
+            failed("Esc did not open the exploration menu")
+        _input(esc)
+        if menu_open or title.visible or status.visible or closing:
+            failed("Esc did not restore gameplay")
     if entered and (not verify or stage <= 2):
         picture(level)
     return true
@@ -387,10 +516,13 @@ func _process(dt):
     if session == "":
         send("enter",Vector2.ZERO)
         return
+    if menu_open:
+        send("step",Vector2.ZERO)
+        return
     var x = int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A))
     var z = int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))
     var v = Vector3(x,0,z).limit_length().rotated(Vector3.UP,yaw) if get_window().has_focus() else Vector3.ZERO
-    var axis = autopilot() if verify else Vector2(v.x,v.z)
+    var axis = autopilot() if verify and not unified else Vector2(v.x,v.z)
     if claim_test:
         axis = Vector2.UP
     if queued == "use" and near_door == "":

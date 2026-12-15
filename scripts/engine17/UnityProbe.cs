@@ -3,6 +3,31 @@ using System.Text.Json;
 using Oasis;
 
 var json = new JsonSerializerOptions {IncludeFields = true};
+if(args.Length==2&&args[1]=="--unified"){
+    using var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){BaseAddress=new Uri(args[0])};
+    async Task<Reply> Post(Command c,Actions actions){
+        var body=Unified.Encode(c,actions);
+        using var content=new StringContent(JsonSerializer.Serialize(body,body.GetType(),json),System.Text.Encoding.UTF8);
+        content.Headers.ContentType=new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+        using var res=await http.PostAsync("/v2/spatial",content);
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<Reply>(json);
+    }
+    var entry=await Post(new Command{op="enter",level=4},new Actions());
+    try{
+        if(!Protocol.Valid(entry,true)||!Protocol.ValidRegions(entry)||!entry.settings.capabilities.Contains("action.jump"))throw new Exception("Entry");
+        var c=new Command{op="step",session=entry.session,frame=entry.frame,known=entry.sceneId,seq=1};
+        var jump=await Post(c,new Actions{jump=true});
+        if(!jump.self.motion.air)throw new Exception("Jump");
+        await Task.Delay(180);
+        c.seq++;
+        var flight=await Post(c,new Actions());
+        if(flight.self.motion.y<.1||flight.regions!=null)throw new Exception("Air");
+        await Task.Delay(900);
+        Console.WriteLine("OASIS_UNIFIED_CSHARP_OK peers="+flight.peers.Length);
+    }finally{await Post(new Command{op="leave",session=entry.session},new Actions());}
+    return;
+}
 if(args.Length > 0) {
     var host = new Uri(args[0]);
     using var http = new HttpClient(new HttpClientHandler {AllowAutoRedirect=false}) {BaseAddress=host};

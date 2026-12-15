@@ -41,6 +41,8 @@ test('runtime validates revisions, admitted assets, anchors, door collisions and
   assert.throws(()=>describeWorld({...archive,spawn:{x:8,z:-8,yaw:0}}),/BLOCKED_SPAWN/);
   assert.throws(()=>describeWorld({...archive,doors:[...archive.doors,...archive.doors]}),/BAD_DOOR/);
   assert.throws(()=>describeWorld({...archive,accept:['unscoped']}),/BAD_WORLD/);
+  assert.throws(()=>createRoom({...archive,settings:{format:'oasis-settings/0.1.0',world:archive.world,
+    capabilities:['action.move','action.activate','action.jump']}}),/UNSUPPORTED_WORLD_SETTINGS/);
   assert.throws(()=>createRoom(archive,{cost:5,budget:4}),/BAD_BUDGET/);
   const r=createRoom(archive,{capacity:40,budget:5,cost:2});
   assert.equal(r.stats().slots,2);
@@ -57,7 +59,10 @@ test('world movement, collision, distance, idle lease expiry and window acknowle
   const d=await fixture(t);
   const s=await d.handle(enter);
   const next=await d.handle(action(s,'step',1,{known:s.sceneId}));
-  assert(!next.regions);
+  assert(!next.regions&&!next.settings);
+  assert.equal(s.settings.world,archive.world);
+  const replay=await d.handle(action(s,'step',2,{known:''}));
+  assert.deepEqual(replay.settings,s.settings);
   const room=createRoom(archive,{now:()=>time});
   const visit=token(),revision=describeWorld(archive).manifest.revision;
   const start=room.handle('join',{visit,revision,entrance:'entry',traveller:token(),assets:[]});

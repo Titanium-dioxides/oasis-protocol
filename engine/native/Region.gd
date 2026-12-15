@@ -67,7 +67,9 @@ func populate(tile: Dictionary,level: int):
                 for k in [-1,1]:
                     box(i*4,h-0.13,j*4+2+k*0.13,1.75,0.04,0.19,Color(2,2,1.6))
     for b in tile.blocks:
-        if b.type == "bench":
+        if b.has("h"):
+            box(b.x,b.get("base",0)+b.h*0.5,b.z,b.w,b.h,b.d,tint)
+        elif b.type == "bench":
             box(b.x,0.24,b.z,b.w,0.48,b.d,Color("926448"))
         else:
             wall(b.x,b.z,b.w,b.d,h,tint)
@@ -81,7 +83,7 @@ func populate(tile: Dictionary,level: int):
             box(x+s*0.52,1.65,z+0.18,0.42,0.68,0.03,Color("dbf9d1"))
             box(x+s*0.14,1.07,z+0.22,0.06,0.38,0.06,Color("dab881"))
         box(x,2.78,z+0.075,2.42,0.44,0.1,Color("26443a"))
-        signboard(door.label, Vector3(x,2.78,z+0.16))
+        signboard(door.get("label",door.get("title","")), Vector3(x,2.78,z+0.16))
     var batch = MultiMeshInstance3D.new()
     var mm = MultiMesh.new()
     mm.transform_format = MultiMesh.TRANSFORM_3D

@@ -10,6 +10,15 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "demo": "node src/cli.js examples/fogharbor.json",
+    "build:runtime": "cargo build --locked --release --bin oasis-runtime",
+    "unified": "node scripts/unified.mjs",
+    "test:unified": "npm run build:runtime && node --test test/unified.test.js",
+    "test:unified:native": "dotnet build scripts/engine17/UnityProbe.csproj -o target/unified-probe && node scripts/unified-check.mjs",
+    "bench:unified": "node scripts/unified-bench.mjs",
+    "backrooms": "node series/backrooms/server.js",
+    "test:backrooms": "node --test series/backrooms/space.test.js",
+    "test:backrooms:input": "node series/backrooms/input-test.mjs",
+    "test:backrooms:web": "node series/backrooms/browser.mjs",
     "play": "node sdk/runtime-cli.js demo --port 4198 --ops-port 4199 --data .oasis-runtime/play",
     "test:operations": "node --test test/operations.test.js",
     "test:play": "node scripts/play.mjs",
@@ -55,6 +64,7 @@
   },
   "exports": "./sdk/index.js",
   "files": [
+    "series/backrooms/*", "examples/unified/*.mjs", "schema/settings.schema.json", "schema/unified.schema.json", "schema/unified-response.schema.json", "examples/unified/trace.json", "docs/UNIFIED.md", "scripts/unified*.mjs", "test/unified.test.js", "docs/SETTINGS.md",
     "atlas/*.js", "atlas/web/*.js", "atlas/web/*.html", "atlas/web/*.css",
     "scripts/atlas.mjs", "scripts/movement.mjs", "docs/ATLAS.md", "sdk/*.js",
     "src/*.js",

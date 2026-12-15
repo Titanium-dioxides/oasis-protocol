@@ -1,5 +1,7 @@
 # OASIS Engine SDK 1.7.0
 
+跨引擎动作、组件增量与可替换运行时见 [Unified 2.0 预览](UNIFIED.md)。本页 1.7 客户端仍可通过 `/spatial` 接入兼容宿主。
+
 本版在现有 Spatial Genesis 宿主上增加原生视图。Godot、Unity、Unreal 和旧网页能加入同一交汇层。原生视图提供几何、门、玩家姿态和交互状态，由各引擎自行渲染。原来的 Godot PCK 发布流程仍见 [Engine SDK 1.4](ENGINE.md)。设备能力协商见 [互操作草案](ENGINE-INTEROP.md)。
 
 ## 启动
@@ -13,11 +15,15 @@ godot --path engine/native -- --server=http://127.0.0.1:4173
 godot --headless --path engine/native -- --server=http://127.0.0.1:4173 --verify
 ```
 
-Godot 使用 [HTTPRequest](https://docs.godotengine.org/en/4.5/classes/class_httprequest.html)。WASD 移动，按住鼠标左键拖动环视。初始空间向左约 6 米，再向前走到绿色门前按 E。交汇层正中直走进入静水浴场，再通过浴场正门返回。M 辅助穿越，Esc 离开。`--concourse` 从 Level 1 出生。Level 2 只允许经门进入。`--verify` 会自动走完 0 → 1 → 2 → 1 → 0，再验证连续换区和离开，不与 `--concourse` 混用。
+Godot 使用 [HTTPRequest](https://docs.godotengine.org/en/4.5/classes/class_httprequest.html)。WASD 移动，按住鼠标左键拖动环视。初始空间向左约 6 米，再向前走到绿色门前按 E。交汇层正中直走进入静水浴场，再通过浴场正门返回。M 辅助穿越，Esc 或手柄 Start 打开和关闭探索菜单。菜单内可以继续探索或离开世界。`--concourse` 从 Level 1 出生。Level 2 只允许经门进入。`--verify` 会自动走完 0 → 1 → 2 → 1 → 0，再验证连续换区和离开，不与 `--concourse` 混用。
 
 [Unity 工程接入](../engine/unity/README.md) · [UE 插件和蓝图流程](../engine/unreal/OasisEngine/README.md)
 
 Unity 将 org.oasis.engine-1.7.0.tgz 导入 Package Manager，添加 OasisWorld。在 Unreal C++ 项目 Plugins/ 下解压 OasisEngine，编译并添加 Oasis Spatial Component。两者都需要 1.7.0 宿主。C# 数据模型、C++ 数学库有独立验证程序，尚需 Unity Editor、Unreal Editor 实机编译。XR 可以将手柄和相机方向映射到 SetMotion，当前没有头显渲染样例或全身追踪。
+
+## 设置与动作
+
+支持 [第一人称设置协议](SETTINGS.md) 的宿主随完整区域发送 `settings`。引擎先提供本地必选设置，再按世界声明和适配器能力启用可选组件。旧引擎可以忽略新增字段。
 
 ## 原生视图
 

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OASIS world settings profile 0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "world", "capabilities"],
+  "properties": {
+    "format": {"const": "oasis-settings/0.1.0"},
+    "world": {"type":"string","maxLength":97,"pattern":"^[a-z][a-z0-9_-]{0,47}/[a-z][a-z0-9_-]{0,47}$"},
+    "capabilities": {
+      "type":"array","uniqueItems":true,"maxItems":96,
+      "items":{"type":"string","maxLength":64,"pattern":"^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"}
+    }
+  }
+}

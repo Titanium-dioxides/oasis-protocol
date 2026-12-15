@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OASIS Unified request",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "op",
+        "level"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "op": {
+          "const": "enter"
+        },
+        "level": {
+          "$ref": "#/$defs/level"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "op",
+        "session",
+        "seq",
+        "frame",
+        "actions"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "op": {
+          "const": "step"
+        },
+        "session": {
+          "$ref": "#/$defs/session"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "actions": {
+          "$ref": "#/$defs/actions"
+        },
+        "ack": {
+          "$ref": "#/$defs/ack"
+        },
+        "known": {
+          "$ref": "#/$defs/known"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "op",
+        "session",
+        "seq",
+        "frame",
+        "actions",
+        "door"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "op": {
+          "const": "use"
+        },
+        "session": {
+          "$ref": "#/$defs/session"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "actions": {
+          "$ref": "#/$defs/actions"
+        },
+        "door": {
+          "$ref": "#/$defs/door"
+        },
+        "ack": {
+          "$ref": "#/$defs/ack"
+        },
+        "known": {
+          "$ref": "#/$defs/known"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "op",
+        "session"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "op": {
+          "const": "leave"
+        },
+        "session": {
+          "$ref": "#/$defs/session"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "version": {
+      "const": "oasis-unified/2.0.0"
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "frame": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "known": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "ack": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "door": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "z",
+        "yaw"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "z": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "yaw": {
+          "type": "number",
+          "minimum": -3.1426,
+          "maximum": 3.1426
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -1.571,
+          "maximum": 1.571
+        },
+        "crouch": {
+          "type": "boolean"
+        },
+        "jump": {
+          "type": "boolean"
+        },
+        "sprint": {
+          "type": "boolean"
+        },
+        "stop": {
+          "type": "boolean"
+        },
+        "dive": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

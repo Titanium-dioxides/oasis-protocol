@@ -9,7 +9,10 @@ namespace Oasis
     [DisallowMultipleComponent]
     public sealed class OasisClient : MonoBehaviour {
         public string server="http://127.0.0.1:4173";
-        [Range(0,1)] public int startLevel;
+        [Min(0)] public int startLevel;
+        public bool unified;
+        public Actions actions=new Actions();
+        public bool Supports(string feature)=>Array.IndexOf(Current?.settings?.capabilities??Array.Empty<string>(),feature)>=0;
         public bool autoConnect=true;
         public event Action<Snapshot> Updated;
         public event Action<string> Failed;
@@ -41,8 +44,8 @@ namespace Oasis
         public void Activate(){
             if(Connected && !string.IsNullOrEmpty(Current?.near)){action="use";door=Current.near;}
         }
-        public void Assist(){if(Connected)action="assist";}
-        void OnApplicationFocus(bool focus){if(!focus)axis=Vector3.zero;}
+        public void Assist(){if(!unified&&Connected)action="assist";}
+        void OnApplicationFocus(bool focus){if(!focus){axis=Vector3.zero;actions=new Actions();}}
         void OnDisable(){Disconnect();}
         public void Disconnect(){
             if(loop!=null)StopCoroutine(loop);
@@ -58,8 +61,8 @@ namespace Oasis
             session=frame=known=action=door=null;seq=0;axis=Vector3.zero;yaw=0;
         }
         UnityWebRequest Post(Command cmd){
-            var req=new UnityWebRequest(origin+"/spatial","POST");
-            req.uploadHandler=new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(cmd)));
+            var req=new UnityWebRequest(origin+(unified?"/v2/spatial":"/spatial"),"POST");
+            req.uploadHandler=new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(unified?Unified.Encode(cmd,actions):cmd)));
             req.downloadHandler=new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type","application/json");
             req.SetRequestHeader("Origin",origin);
@@ -76,10 +79,11 @@ namespace Oasis
                 action=door=null;
                 bool ok=false;
                 using(var req=Post(cmd)){
+                    actions.jump=false;
                     yield return req.SendWebRequest();
                     Reply r=null;
                     try{r=JsonUtility.FromJson<Reply>(req.downloadHandler.text);}catch(ArgumentException){}
-                    if(req.result==UnityWebRequest.Result.Success && Protocol.Valid(r)
+                    if(req.result==UnityWebRequest.Result.Success && Protocol.Valid(r,unified)
                         && (!joining || !string.IsNullOrEmpty(r.session))
                         && (joining || r.seq>Current.seq)){
                         if(known!=r.sceneId && !Protocol.ValidRegions(r)){
@@ -87,7 +91,8 @@ namespace Oasis
                         }else{
                             if(joining)session=r.session;
                             if(known!=r.sceneId)Regions=r.regions;
-                            if(frame!=r.frame){action=door=null;axis=Vector3.zero;yaw=r.self.yaw;}
+                            if(r.settings==null&&frame==r.frame)r.settings=Current?.settings;
+                            if(frame!=r.frame){actions=new Actions();action=door=null;axis=Vector3.zero;yaw=r.self.yaw;}
                             frame=r.frame;known=r.sceneId;
                             r.session=null;Current=r;ok=true;Updated?.Invoke(Current);
                         }

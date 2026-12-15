@@ -1,8 +1,12 @@
 # 绿洲协议 v1.0.0
 
+实时多人空间和跨引擎同步单独见 [Unified 2.0 预览](docs/UNIFIED.md)。下文的世界包仍使用原有版本号。
+
 本文规定工具之间交换世界包时的行为。[JSON Schema](schema/world.schema.json) 定义结构，[参考实现](src/world.js) 展示处理方法，[雾港站](examples/fogharbor-v1.json) 和 [云汀站](examples/skypier-v1.json) 演示跨世界旅行。旧版[测试向量](examples/vectors.json)保留。
 
 “必须”表示兼容性要求，“建议”表示可有明确理由地偏离，“可以”表示可选能力。冲突时以本文的语义要求和 Schema 的结构要求为准，二者冲突应报告问题并停止导入。
+
+[第一人称设置扩展](docs/SETTINGS.md) 另行规定客户端必选设置和世界可选动作。声明通过引擎视图传输，世界包 v1.0.0 的结构保持不变。
 
 ## 1. 一次交接
 

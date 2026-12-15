@@ -1,5 +1,21 @@
 # OASIS Protocol · 绿洲协议
 
+绿洲想让不同创作者用各自熟悉的引擎造世界，再通过共同的协议，把一个人的出口接到另一个人的入口。后室是这个想法的一次空间实验。
+
+**[后室 Level 0–10 源码、启动与测试](series/backrooms/)** · [参与共创](CONTRIBUTING.md) · [层级出处与作者](series/backrooms/CREDITS.md)
+
+| 我想参与 | 从这里开始 |
+| --- | --- |
+| 完善后室 | [层级与路线](series/backrooms/atlas.js) · [场景生成](series/backrooms/scene.js) · [提交线索或问题](https://github.com/Titanium-dioxides/oasis-protocol/issues/new?template=backrooms.md) |
+| 共建绿洲平台 | [跨引擎协议](docs/UNIFIED.md) · [设备与动作](docs/SETTINGS.md) · [提出兼容性问题](https://github.com/Titanium-dioxides/oasis-protocol/issues/new?template=platform.md) |
+| 在绿洲创造别的世界 | [开始制作世界包](CREATOR.md) · [创作者中心](HUB.md) · [分享世界构想](https://github.com/Titanium-dioxides/oasis-protocol/issues/new?template=world.md) |
+
+[OASIS Unified 2.0 空间协议预览](docs/UNIFIED.md) 允许不同引擎共享世界、动作和传送门。官方参考实现使用 Rust + Bevy ECS，创作者可以直接编写[普通脚本世界](examples/unified/gallery.mjs)。安装依赖后执行 `npm run build:runtime` 和 `npm run unified`，打开 [Level 4](http://127.0.0.1:4321/?level=4)。[接入自检样本](examples/unified/trace.json)
+
+[第一人称设置协议 0.1.0 草案](docs/SETTINGS.md) 定义基础设置与可选世界组件。创作者可对照[步行展厅声明](examples/interop/settings.json)和[设置 SDK](sdk/settings.js)，在后室 Level 4 与 Level 7 体验同一玩家切换动作能力。
+
+本机运行后室需要 Node.js 22.13+。在仓库根目录依次执行 `npm ci --ignore-scripts`、`npm run backrooms`，访问 [127.0.0.1:4320](http://127.0.0.1:4320/)。
+
 ## [OASIS v1.9.1 · 玩家体验与本机运营](docs/OPERATIONS.md)
 
 使用 Node.js 22.13+，在源码目录执行 `npm ci --ignore-scripts` 和 `npm run play`。Windows 试玩包已包含依赖，解压后直接运行 `Start-World.cmd`，保留终端窗口。
@@ -169,4 +185,4 @@ console.log(result);
 - **模型开发者**可以用同一个角色、两条时间线试演，检查是否错误地读到了另一条线的事实。
 - **导演**可以从指定节点拿到拍摄清单，指出还需要哪些素材标识和连续性信息。
 
-世界模型内部状态互换、视频渲染、全网共识和授权结算不在本版范围内。当前仓库未指定开源许可证，示例内的使用声明只演示协议字段。
+世界模型内部状态互换、视频渲染、全网共识和授权结算不在本版范围内。后室的[代码与改编内容许可说明](series/backrooms/LICENSING.md)单独列明。仓库其余部分没有统一的开源许可证，示例内的使用声明只演示协议字段。

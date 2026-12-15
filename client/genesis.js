@@ -5,7 +5,7 @@ import {bindMovement} from './movement.js';
 
 const $=id=>document.getElementById(id);
 const names=[['初始空间','THE EMPTY'],['交汇层','THE CONCOURSE'],['静水浴场','THE BATHS']];
-const canvas=$('space'),panel=$('panel');
+const canvas=$('space'),panel=$('panel'),pause=$('pause');
 let renderer,room,map,state,session,seq=0,change=false,pending=false,lastSync=0;
 let movement=[0,0],yaw=0,pitch=0,drag,dist=0,prev=0,noticeTimer,door,correction=[0,0];
 const self={x:0,z:0},others=new Map(),camera=new T.PerspectiveCamera(70,1,.04,75);
@@ -19,25 +19,28 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.85?84:70;camera.updateProjectionMatrix();
 }
+const guest=document.body.dataset.runtime==='public';
+const spatialUrl=guest?'/play/spatial':'/spatial';
 let identity,explore,identityBusy=false;
-const stop=bindMovement($('joystick'),()=>!!session&&!change&&!panel.open&&!identity?.open(),(x,z)=>{if(x||z)explore?.cancel();movement=[x,z];lastSync=-Infinity;});
+const stop=bindMovement($('joystick'),()=>!!session&&!change&&!pause.open&&!panel.open&&!identity?.open(),(x,z)=>{if(x||z)explore?.cancel();movement=[x,z];lastSync=-Infinity;});
 if(document.body.dataset.runtime){
-  const {passport}=await import('./identity.js');
+  const passport=guest?null:(await import('./identity.js')).passport;
   const {explorer}=await import('./explore.js');
   async function request(op,extra={}){
     if(!session||change||identityBusy)throw Error('BUSY');
     identityBusy=true;
     try{
       while(pending)await new Promise(ok=>setTimeout(ok,20));
-      const r=await fetch('/spatial',{method:'POST',headers:{'content-type':'application/json'},
+      const r=await fetch(spatialUrl,{method:'POST',headers:{'content-type':'application/json'},
         body:JSON.stringify({version:protocol,op,session,...extra}),signal:AbortSignal.timeout(5000)});
       const data=await r.json();
       if(!r.ok)throw Error(data.error);
       return data;
     }finally{identityBusy=false;}
   }
-  identity=passport({stop,notice:note,request,apply:receive});
+  identity=passport?.({stop,notice:note,request,apply:receive});
   explore=explorer({stop,turn:angle=>{yaw=angle;pitch=0;},position:()=>({self,yaw}),request,note});
+  if(guest)$('identity-button').onclick=()=>explore.show('bag');
   $('identity-button').addEventListener('click',()=>explore.cancel());
 }
 function direction(){
@@ -133,7 +136,7 @@ async function sync(op,extra={}){
   const [x,z]=direction();
   const sent=performance.now();
   try{
-    const r=await fetch('/spatial',{method:'POST',headers:{'content-type':'application/json'},
+    const r=await fetch(spatialUrl,{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({version:protocol,op,session,frame:state?.frame,seq:++seq,x,z,yaw,...extra,
         ...(document.body.dataset.runtime?{engine:'three',known:state?.sceneId}:{})}),
       signal:AbortSignal.timeout(4500)});
@@ -200,8 +203,11 @@ function frame(time){
   const near=doorway(map,self);
   if(near!==door){
     door=near;$('action').hidden=!door;
-    if($('handover'))$('handover').hidden=!door;
-    if(door)$('action').textContent='E　进入 '+door.title+'  ↗';
+    if($('handover'))$('handover').hidden=guest||!door;
+    if(door){
+      $('action').textContent=matchMedia('(pointer:coarse)').matches?'穿越 ↗':'E　穿越';
+      $('action').setAttribute('aria-label','进入 '+door.title);
+    }
   }
   canvas.dataset.position=self.x.toFixed(2)+','+self.z.toFixed(2);
   explore?.tick(time);
@@ -221,12 +227,12 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
 $('action').onclick=()=>cross();
-if($('handover'))$('handover').onclick=async()=>{
+if(!guest&&$('handover'))$('handover').onclick=async()=>{
   if(!door||change||!session||$('action').disabled)return;
   change=true;stop();
   const source=session;
   const request=async input=>{
-    const r=await fetch('/spatial',{method:'POST',headers:{'content-type':'application/json'},
+    const r=await fetch(spatialUrl,{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({version:protocol,session:source,...input}),signal:AbortSignal.timeout(4000)});
     const result=await r.json();
     if(!r.ok)throw Error(result.error);
@@ -261,6 +267,15 @@ if($('handover'))$('handover').onclick=async()=>{
   }catch{guide.textContent='暂时不能交接，请确认已站在门前。';}
   finally{if(!finished){change=false;$('handover').hidden=!door;}}
 };
+function openMenu(){
+  if(pause.open||panel.open||identity?.open())return;
+  drag=null;explore?.cancel();stop();pause.showModal();pause.scrollTop=0;
+}
+$('pauseTouch').onclick=openMenu;
+$('continue').onclick=()=>pause.close();
+pause.addEventListener('click',e=>{
+  if(e.target.closest('#identity-button,#menu,#broadcast,#collection,#waypoint'))pause.close();
+},true);
 $('menu').onclick=()=>{if(explore)return explore.show('routes');stop();panel.showModal();};
 $('resume').onclick=()=>panel.close();
 $('reset').onclick=()=>{yaw=pitch=0;panel.close();};
@@ -273,13 +288,13 @@ $('sound').onclick=async()=>{
 $('expand').hidden=!document.fullscreenEnabled;
 $('expand').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();};
 window.addEventListener('keydown',e=>{
-  if(e.repeat||panel.open||identity?.open())return;
+  if(e.repeat||panel.open||identity?.open()||pause.open)return;
   if(e.code==='KeyM'&&explore)explore.show('routes');
   if(e.code==='KeyE')cross();
-  if(e.code==='Escape'&&!document.fullscreenElement)$('menu').click();
+  if(e.code==='Escape'){e.preventDefault();openMenu();}
 });
 window.addEventListener('pagehide',()=>{
-  if(session)navigator.sendBeacon('/spatial',new Blob([JSON.stringify({version:protocol,op:'leave',session})],{type:'application/json'}));
+  if(session)navigator.sendBeacon(spatialUrl,new Blob([JSON.stringify({version:protocol,op:'leave',session})],{type:'application/json'}));
   session=null;
 });
 try{

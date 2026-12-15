@@ -1,0 +1,28 @@
+[Unit]
+Description=OASIS 1.9.1 World Runtime and private ATLAS operations
+After=network.target
+Before=oasis-public.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=oasis-play
+StateDirectoryMode=0700
+WorkingDirectory=/opt/oasis-play-1.9.1
+ExecStart=/opt/oasis-test/bin/node sdk/runtime-cli.js demo --port 4298 --ops-port 4299 --data /var/lib/oasis-play
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=15
+MemoryMax=768M
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

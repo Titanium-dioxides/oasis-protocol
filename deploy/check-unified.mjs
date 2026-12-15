@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const origin=new URL(process.argv[2]??'http://127.0.0.1:4297').origin;
+const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,
+  args:['--no-proxy-server','--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-webgl']});
+try{
+  const page=await browser.newPage({viewport:{width:1040,height:660}});
+  const watch=p=>{
+    p.setDefaultTimeout(18000);
+    p.on('pageerror',e=>errors.push(e.message));
+    p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+  };
+  const errors=[];
+  watch(page);
+  await page.goto(origin);
+  await page.waitForSelector('#space[data-world]');
+  assert.equal(await page.getAttribute('body','data-runtime'),'public');
+  assert.ok(await page.isHidden('#place')&&await page.isHidden('#identity-button'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause[open]');
+  await page.click('#pause a[href="/backrooms/"]');
+  await page.waitForSelector('#screen[data-level="0"][data-position]');
+  assert.ok(await page.isHidden('#name')&&await page.isHidden('#menu'));
+  await page.keyboard.press('Escape');
+  await page.click('#menu');
+  await page.click('#list [value="4"]');
+  await page.click('#jump');
+  await page.waitForSelector('#screen[data-level="4"]');
+  assert.equal(new URL(page.url()).pathname,'/backrooms/');
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>+document.querySelector('#screen').dataset.speed>1);
+  await page.keyboard.up('w');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(()=>+document.querySelector('#screen').dataset.feet>.1);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause[open]');
+  console.log('PASS guest, Esc, direct link, Level 0 → 4, movement, jump');
+  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+  watch(mobile);
+  await mobile.goto(origin+'/backrooms/?level=4');
+  await mobile.waitForSelector('#screen[data-level="4"][data-position]');
+  await page.waitForFunction(()=>+document.querySelector('#screen').dataset.peers>0);
+  assert.ok(await mobile.isHidden('#name'));
+  await mobile.tap('#pauseTouch');
+  await mobile.tap('#settings');
+  await mobile.waitForSelector('#tuning[open]');
+  await mobile.tap('#resume');
+  assert.ok(await mobile.isHidden('#pause')&&await mobile.isVisible('#pad'));
+  await mobile.close();
+  console.log('PASS shared room and mobile menu');
+  await page.goto(origin+'/level0');
+  await page.waitForSelector('#space[data-level="0"]');
+  assert.ok(await page.isHidden('#place'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause[open]');
+  assert.deepEqual(errors,[]);
+  console.log('PASS original Level 0 and menu');
+}finally{await browser.close();}

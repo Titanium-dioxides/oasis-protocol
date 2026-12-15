@@ -29,7 +29,8 @@ try{
   const p=await createPage(),ops=await createPage();
   await p.goto(app.url);
   await p.waitForSelector('#space[data-world="oasis/afterglow"]');
-  await p.waitForSelector('#waypoint b:not(:empty)');
+  await p.waitForSelector('#waypoint b:not(:empty)',{state:'attached'});
+  assert.ok(await p.isHidden('#caption')&&await p.isHidden('#menu'));
   await shot(p,'archive');
   await ops.goto(app.opsUrl);
   await ops.waitForSelector('#instances article');
@@ -42,7 +43,7 @@ try{
   const notice='今日开放庭院漫游，欢迎带回潮汐琉璃。';
   await ops.fill('#publish textarea',notice);
   await ops.click('#publish button');await ops.click('#commit');
-  await p.waitForSelector('#broadcast');
+  await p.keyboard.press('Escape');await p.waitForSelector('#broadcast');
   assert.equal(await p.textContent('#broadcast span'),notice);
   await p.click('#broadcast');
   const message='在档案馆看到了 <书架>，希望能读书。';
@@ -60,13 +61,13 @@ try{
   await ops.click('nav a[href="#news"]');
   await ops.click('#withdraw');await ops.click('#commit');
   await ops.waitForSelector('#withdraw',{state:'hidden'});
-  await p.click('#waypoint');
+  await p.keyboard.press('Escape');await p.click('#waypoint');
   await shot(p,'map');
   await p.click('#destinations button');
-  await p.waitForSelector('#waypoint b:text("已到达")');
+  await p.waitForSelector('#waypoint b:text("已到达")',{state:'attached'});
   await p.click('#action');
   await p.waitForSelector('#space[data-instance="court-b"]');
-  await p.click('#menu');await p.click('[data-tab=community]');
+  await p.keyboard.press('Escape');await p.click('#menu');await p.click('[data-tab=community]');
   await p.waitForSelector('#news:text("暂无公告")');
   await p.click('#resume');
   await ops.click('nav a[href="#overview"]');
@@ -91,7 +92,7 @@ try{
   await touch('touchStart',0);await touch('touchMove',-35);
   await mobile.waitForFunction(start=>Number(document.querySelector('#space').dataset.position.split(',')[1])<start-1,z);
   await touch('touchEnd',0);
-  await mobile.tap('#menu');await shot(mobile,'phone-map');
+  await mobile.tap('#pauseTouch');await shot(mobile,'phone-menu');await mobile.tap('#menu');await shot(mobile,'phone-map');
   await mobile.tap('[data-tab=community]');await shot(mobile,'phone-feedback');
   await mobile.goto(app.opsUrl);
   await mobile.waitForSelector('#instances article');

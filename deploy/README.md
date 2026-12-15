@@ -1,6 +1,27 @@
 # OASIS 测试服务器
 
-## 当前测试服 · OASIS Spatial Genesis 1.6.1
+## Unified 2.0 预览与沉浸式界面
+
+同一公网 4173 入口保留访客首页、`/level0`、`/journey` 和 `/creator/`。从首页按 Esc 或点触屏暂停按钮，选择「后室调查」。也可以直接打开 `/backrooms/` 或 `/backrooms/?level=4`。后室服务仅在本机 4321 运行，使用独立的临时会话。公网网关只提供列明的静态文件、`GET /.well-known/oasis-unified.json` 和同源 `POST /v2/spatial`。运营台继续使用原 SSH 隧道。
+
+部署基于下文的 1.9.1。独立版本目录中应包含 `deploy/` 的网关脚本、网页资源、`series/backrooms`、`sdk`、`src`、`schema`、`examples`、Node 依赖、`scripts/unified.mjs`、`package.json` 及原有 Godot 资源。将 Linux x86_64 版 `oasis-runtime` 安装到该目录下的 `target/release/`。在 Windows 上可用 Rust 的 `x86_64-unknown-linux-musl` 目标和 `rust-lld` 链接器交叉编译。
+
+1. 让 `/opt/oasis-unified-current` 指向已验证的版本目录。安装 [oasis-unified.service](oasis-unified.service) 并重载 systemd。启动服务，确认本机 `http://127.0.0.1:4321/stats` 的 Rust 后端健康。
+2. 使用 1.9.1 网关预演配置并增加 `OASIS_UNIFIED=1`，在本机 4297 或 SSH 隧道中运行 `node deploy/check-unified.mjs`。该测试需要 Playwright 和 WebGL 2，使用两个临时访客验证同房间同步。
+3. 将 [98-unified.conf](98-unified.conf) 安装为 `/etc/systemd/system/oasis-public.service.d/98-unified.conf`，保留 97-play.conf。重载 systemd 并重启 oasis-public，启用 oasis-unified 开机启动。原有首页的访客会话会失效。使用 `node deploy/check-unified.mjs http://服务器地址:4173` 验证公网。
+4. 回退时仅撤下 98-unified.conf，重载 systemd 并重启 oasis-public。确认旧入口恢复后可停用 oasis-unified。不要改动原有世界的存档目录。
+
+## 当前测试服 · OASIS 1.9.1
+
+`oasis-public.service` 通过 [97-play.conf](97-play.conf) 使用新版网关。公网 HTTP 4173 的首页提供访客试玩，`/play/` 下仅转发指定静态资源、精简的世界容量与公告、访客移动和反馈。访客会话随网关重启失效。个人身份、原生交接和运营操作仅在本机或隧道内可用。保留旧入口 `/level0`、`/journey` 和 `/creator/`。旧版的 96-stream.conf 和存档目录保持原位。
+
+[oasis-play.service](oasis-play.service) 在 127.0.0.1:4298 提供完整游戏，在 127.0.0.1:4299 提供运营台。状态目录为 `/var/lib/oasis-play`。Windows 可执行 `./deploy/play-connect.ps1 -Server 服务器地址`，保持 SSH 窗口打开，访问 [完整游戏](http://127.0.0.1:4298/) 和 [ATLAS](http://127.0.0.1:4299/)。请勿将这两个端口对公网开放。浏览器身份与本地 4198 试玩环境分开存储。
+
+此升级依赖现有 1.6.1 网关、原 Node 运行环境、Hub 与 Godot。部署目录为 `/opt/oasis-play-1.9.1`，包含 Linux 包中的 atlas、node_modules、client、sdk、schema、src、examples、layers、package.json，以及原有 godot 资源。需同步本提交的 client 代码和 deploy 下的 public.mjs、play-gateway.mjs、oasis-play.service、97-play.conf。独立安装脚本 install.sh 仅适用于旧版初装。
+
+先启动 oasis-play，确认三台实例在线，再安装网关覆盖文件并重载 systemd、重启 oasis-public。预演模式需要 OASIS_PLAY=1、OASIS_PLAY_PREVIEW=1，OASIS_BIND 和 OASIS_PUBLIC_IP 同为 127.0.0.1，使用 4297 端口。若需回退，撤下 97-play.conf 后执行 `systemctl daemon-reload` 和 `systemctl restart oasis-public`，确认旧首页可访问。保留新旧数据目录。
+
+## 上一版本 · OASIS Spatial Genesis 1.6.1
 
 游戏、网关和管理台通过 96-stream.conf 使用 /opt/oasis-stream-1.6.1。升级时同步更新入口脚本、空间协议和宿主，已有浏览器需刷新。移除三个 96-stream.conf 并重载单元后，按游戏、管理台、网关顺序重启即可退回上一版。
 

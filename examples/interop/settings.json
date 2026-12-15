@@ -1,0 +1,13 @@
+{
+  "format": "oasis-settings/0.1.0",
+  "world": "demo/gallery",
+  "capabilities": [
+    "action.move",
+    "action.look",
+    "action.activate",
+    "camera.fov",
+    "hud.tips",
+    "audio.master",
+    "audio.ambient"
+  ]
+}

@@ -10,6 +10,7 @@ namespace OasisWire
 {
     using Object = TSharedPtr<FJsonObject>;
     using List = TArray<TSharedPtr<FJsonValue>>;
+    constexpr auto Unified = TEXT("oasis-unified/2.0.0");
     constexpr auto Sdk = TEXT("oasis-engine-view/1.7.0");
     constexpr auto Version = TEXT("oasis-spatial/1.6.1");
 
@@ -31,6 +32,17 @@ namespace OasisWire
     {
         double Yaw;
         if (!Point(Obj, Out.Position) || !Obj->TryGetNumberField(TEXT("yaw"), Yaw)) return false;
+        const Object* State;
+        double Height = 0, Depth = 0, Low = 0;
+        Obj->TryGetNumberField(TEXT("depth"), Depth);
+        if (Obj->TryGetObjectField(TEXT("motion"), State))
+        {
+            (*State)->TryGetNumberField(TEXT("y"), Height);
+            (*State)->TryGetNumberField(TEXT("low"), Low);
+            (*State)->TryGetBoolField(TEXT("air"), Out.bAirborne);
+        }
+        Out.CrouchAmount = float(Low);
+        Out.Position.Z = (Height - Depth)*100.;
         Out.Id = Str(Obj, TEXT("id"));
         Out.DisplayName = Str(Obj,TEXT("name"));
         Out.Tint = Str(Obj,TEXT("tint"));
@@ -57,8 +69,12 @@ namespace OasisWire
             auto B = Item->AsObject();
             auto& Block = Out.Blocks.AddDefaulted_GetRef();
             Block.Kind = Str(B, TEXT("type"));
-            if (!Point(B, Block.Center) || !Size(B, Block.Kind == TEXT("bench") ? .48 : H, Block.Size)) return false;
-            Block.Center.Z = Block.Size.Z*.5;
+            double BaseY = 0, Height = Block.Kind == TEXT("bench") ? .48 : H;
+            if (!B) return false;
+            B->TryGetNumberField(TEXT("base"), BaseY);
+            B->TryGetNumberField(TEXT("h"), Height);
+            if (!Point(B, Block.Center) || !Size(B, Height, Block.Size)) return false;
+            Block.Center.Z = BaseY*100. + Block.Size.Z*.5;
         }
         for (const auto& Item : *Doors)
         {
@@ -84,7 +100,7 @@ void UOasisSpatialComponent::Connect(FString Server, int32 StartLevel)
     FString Authority = Server;
     const bool bHttp = Authority.RemoveFromStart(TEXT("https://")) || Authority.RemoveFromStart(TEXT("http://"));
     if (!bHttp || Authority.IsEmpty() || Authority.Contains(TEXT("/")) || Authority.Contains(TEXT("@"))
-        || Authority.Contains(TEXT("?")) || Authority.Contains(TEXT("#")) || StartLevel < 0 || StartLevel > 1)
+        || Authority.Contains(TEXT("?")) || Authority.Contains(TEXT("#")) || StartLevel < 0 || StartLevel > (bUnified ? 65535 : 1))
     {
         OnError.Broadcast(TEXT("INVALID_SERVER_OR_LEVEL"));
         return;
@@ -101,16 +117,25 @@ void UOasisSpatialComponent::SetMotion(FVector WorldDirection, FVector ViewForwa
     if (!ViewForward.IsNearlyZero() && ViewForward.SizeSquared2D() > 1.e-8)
         Facing = OasisMath::Yaw(ViewForward.X, ViewForward.Y);
 }
+void UOasisSpatialComponent::SetActions(bool bCrouch, bool bSprint, bool bJumpPressed, bool bDive, float PitchDegrees)
+{
+    bLow = bCrouch;
+    bFast = bSprint;
+    bJump |= bJumpPressed;
+    bUnder = bDive;
+    Pitch = FMath::DegreesToRadians(FMath::Clamp(PitchDegrees, -89.f, 89.f));
+}
 void UOasisSpatialComponent::UseDoor()
 {
     if (!NearDoor.IsEmpty()) { Queued = TEXT("use"); Door = NearDoor; }
 }
 void UOasisSpatialComponent::Assist()
 {
-    if (!Session.IsEmpty()) Queued = TEXT("assist");
+    if (!bUnified && !Session.IsEmpty()) Queued = TEXT("assist");
 }
 void UOasisSpatialComponent::ResetState()
 {
+    Capabilities.Reset(); bLow = bFast = bJump = bUnder = false; Pitch = 0;
     Session.Reset(); FrameId.Reset(); SceneId.Reset(); Queued.Reset(); Door.Reset();
     NearDoor.Reset(); Hint.Reset(); CreatorRoute.Reset(); Peers.Reset(); Regions.Reset();
     WorldId.Reset(); WorldTitle.Reset(); InstanceId.Reset(); TravellerId.Reset(); PortableAssets.Reset();
@@ -141,27 +166,44 @@ void UOasisSpatialComponent::TickComponent(float Delta, ELevelTick TickType, FAc
 void UOasisSpatialComponent::Send(const FString& Operation)
 {
     auto Body = MakeShared<FJsonObject>();
-    Body->SetStringField(TEXT("version"), OasisWire::Version);
-    Body->SetStringField(TEXT("sdk"), OasisWire::Sdk);
+    Body->SetStringField(TEXT("version"), bUnified ? OasisWire::Unified : OasisWire::Version);
+    if (!bUnified)
+    {
+        Body->SetStringField(TEXT("sdk"), OasisWire::Sdk);
+        Body->SetStringField(TEXT("engine"), TEXT("unreal"));
+    }
     Body->SetStringField(TEXT("op"), Operation);
-    Body->SetStringField(TEXT("engine"), TEXT("unreal"));
     if (Operation == TEXT("enter")) Body->SetNumberField(TEXT("level"), Entrance);
     else
     {
-        auto Axis = OasisMath::Input(Motion.X, Motion.Y);
         Body->SetStringField(TEXT("session"), Session);
-        Body->SetStringField(TEXT("frame"), FrameId);
-        Body->SetStringField(TEXT("known"), SceneId);
-        Body->SetNumberField(TEXT("seq"), double(++Sequence));
-        Body->SetNumberField(TEXT("x"), Axis.X);
-        Body->SetNumberField(TEXT("z"), Axis.Z);
-        Body->SetNumberField(TEXT("yaw"), Facing);
-        Body->SetStringField(TEXT("door"), Door);
+        if (Operation != TEXT("leave"))
+        {
+            auto Axis = OasisMath::Input(Motion.X, Motion.Y);
+            Body->SetStringField(TEXT("frame"), FrameId);
+            Body->SetStringField(TEXT("known"), SceneId);
+            Body->SetNumberField(TEXT("seq"), double(++Sequence));
+            if (Operation == TEXT("use")) Body->SetStringField(TEXT("door"), Door);
+            auto Actions = bUnified ? MakeShared<FJsonObject>() : Body;
+            Actions->SetNumberField(TEXT("x"), Axis.X);
+            Actions->SetNumberField(TEXT("z"), Axis.Z);
+            Actions->SetNumberField(TEXT("yaw"), Facing);
+            if (bUnified)
+            {
+                Actions->SetNumberField(TEXT("pitch"), Pitch);
+                if (Capabilities.Contains(TEXT("action.jump"))) Actions->SetBoolField(TEXT("jump"), bJump);
+                if (Capabilities.Contains(TEXT("action.sprint"))) Actions->SetBoolField(TEXT("sprint"), bFast);
+                if (Capabilities.Contains(TEXT("action.crouch"))) Actions->SetBoolField(TEXT("crouch"), bLow);
+                if (Capabilities.Contains(TEXT("action.dive"))) Actions->SetBoolField(TEXT("dive"), bUnder);
+                Body->SetObjectField(TEXT("actions"), Actions);
+                bJump = false;
+            }
+        }
     }
     FString Text;
     FJsonSerializer::Serialize(Body, TJsonWriterFactory<>::Create(&Text));
     auto Req = FHttpModule::Get().CreateRequest();
-    Req->SetURL(Base + TEXT("/spatial"));
+    Req->SetURL(Base + (bUnified ? TEXT("/v2/spatial") : TEXT("/spatial")));
     Req->SetVerb(TEXT("POST"));
     Req->SetTimeout(6.f);
     Req->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
@@ -199,10 +241,12 @@ void UOasisSpatialComponent::Receive(int32 Code, const FString& Body)
     FOasisPose NewSelf;
     int32 Level;
     double Ack;
-    if (Str(Root,TEXT("sdk")) != OasisWire::Sdk || Str(Root,TEXT("version")) != OasisWire::Version
+    const bool bValid = bUnified ? Str(Root,TEXT("version")) == OasisWire::Unified :
+        Str(Root,TEXT("sdk")) == OasisWire::Sdk && Str(Root,TEXT("version")) == OasisWire::Version;
+    if (!bValid
         || Scene.IsEmpty() || Frame.IsEmpty() || Ticket.IsEmpty()
         || !Root->TryGetNumberField(TEXT("seq"), Ack) || Ack > Sequence
-        || !Root->TryGetNumberField(TEXT("level"), Level) || Level < 0 || Level > 2
+        || !Root->TryGetNumberField(TEXT("level"), Level) || Level < 0 || (!bUnified && Level > 2)
         || !Root->TryGetObjectField(TEXT("self"), Self) || !Pose(*Self, NewSelf)
         || !Root->TryGetArrayField(TEXT("peers"), Others))
     {
@@ -218,7 +262,7 @@ void UOasisSpatialComponent::Receive(int32 Code, const FString& Body)
         const OasisWire::List* Tiles;
         TArray<FOasisRegion> Next;
         TSet<FString> Keys;
-        if (!Root->TryGetArrayField(TEXT("regions"), Tiles) || Tiles->Num() != (Level == 0 ? 9 : 1))
+        if (!Root->TryGetArrayField(TEXT("regions"), Tiles) || (bUnified ? (Tiles->Num()!=1 && Tiles->Num()!=9) : Tiles->Num() != (Level == 0 ? 9 : 1)))
         {
             OnError.Broadcast(TEXT("INVALID_WINDOW")); return;
         }
@@ -228,10 +272,15 @@ void UOasisSpatialComponent::Receive(int32 Code, const FString& Body)
             if (!Region(Item->AsObject(), Tile) || Keys.Contains(Tile.Key)) { OnError.Broadcast(TEXT("INVALID_REGION")); return; }
             Keys.Add(Tile.Key);
         }
+        Capabilities.Reset();
+        const OasisWire::Object* Settings;
+        if (Root->TryGetObjectField(TEXT("settings"), Settings))
+            (*Settings)->TryGetStringArrayField(TEXT("capabilities"), Capabilities);
         Regions = MoveTemp(Next);
     }
     if (FrameId != Frame)
     {
+        bLow = bFast = bJump = bUnder = false; Pitch = 0;
         Motion = FVector::ZeroVector;
         Facing = -FMath::DegreesToRadians(NewSelf.YawDegrees);
         Door.Reset(); Queued.Reset();

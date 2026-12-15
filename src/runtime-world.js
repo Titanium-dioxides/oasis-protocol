@@ -6,6 +6,7 @@ import {identity,digest,authorize,requireThat as check} from './federation.js';
 import {doorway,walk,protocol} from '../client/spatial.js';
 import {INTEROP,validate} from '../sdk/interop.js';
 import {checkKey} from '../sdk/registry.js';
+import {profile,validate as validateSettings} from '../sdk/settings.js';
 import {ENGINE_VIEW} from './engine-view.js';
 
 export const RUNTIME='oasis-runtime/1.8.0';
@@ -41,6 +42,12 @@ export function describeWorld(spec){
   check(Array.isArray(doors)&&doors.length<=7&&doors.every((d,i)=>
     label(d.title)&&label(d.label)&&number(d.x,11.5)&&open(d.x,-12)&&
     doors.slice(0,i).every(p=>Math.abs(d.x-p.x)>=3.2)),'BAD_DOOR');
+  if(spec.settings!==undefined){
+    const settings=validateSettings(spec.settings);
+    check(settings.world===world&&['action.move','action.activate'].every(c=>settings.capabilities.includes(c))&&
+      settings.capabilities.every(c=>!c.startsWith('action.')||
+      ['action.look','action.move','action.activate'].includes(c)),'UNSUPPORTED_WORLD_SETTINGS');
+  }
   const revision=digest(spec);
   check(Array.isArray(clients)&&clients.every(c=>Object.hasOwn(engineBasis,c)),'BAD_CLIENT');
   const controls=['action.move','action.activate','input.keyboard','input.gamepad','input.touch','output.visual'];
@@ -70,6 +77,7 @@ export function createRoom(spec,{capacity=16,budget=16,cost=1,now=Date.now,ttl=3
   const map={width:13,depth:13,height:9,level:theme,blocks,
     doors:doors.map(({id,title,label,x,to})=>({id,title,label,x,to,z:-13}))};
   const sceneId=info.manifest.revision;
+  const settings=spec.settings??profile(spec.world,['action.move','action.look','action.activate','camera.fov']);
   const region={key:'0',bounded:true,x:0,z:0,w:26,d:26,h:9,blocks,doors:map.doors};
   const members=new Map();
   function sweep(){
@@ -85,7 +93,7 @@ export function createRoom(spec,{capacity=16,budget=16,cost=1,now=Date.now,ttl=3
     return {sdk:ENGINE_VIEW,version:protocol,sceneId,level:theme,seed:0,frame:p.frame,
       world:spec.world,title:spec.title,near:near?.id??'',hint:near?.title??'',self:{...pose(p),...p.appearance},
       peers:[...members.values()].filter(other=>other!==p).map(other=>({id:other.alias,...pose(other),...other.appearance})),
-      ...(known===sceneId?{}:{regions:[region]})};
+      ...(known===sceneId?{}:{regions:[region],settings})};
   }
   function handle(op,input){
     sweep();

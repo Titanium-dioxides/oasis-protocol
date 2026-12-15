@@ -25,14 +25,20 @@ export function advance(position,axis,yaw,seconds,room){
   }
 }
 
-export function bindMovement(pad,enabled,send){
-  const keys=new Set();
-  const bindings=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
-  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+const defaultDirections={
+  KeyW:'forward',KeyA:'left',KeyS:'back',KeyD:'right',
+  ArrowUp:'forward',ArrowLeft:'left',ArrowDown:'back',ArrowRight:'right'
+};
+export function bindMovement(pad,enabled,send,direction=code=>defaultDirections[code]){
+  const keys=new Map();
+  function down(action){
+    for(const current of keys.values())if(current===action)return 1;
+    return 0;
+  }
   let pointer=null,x=0,z=0;
   function emit(){
-    const h=x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
-    const v=z+down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
+    const h=x+down('right')-down('left');
+    const v=z+down('back')-down('forward');
     const d=Math.max(1,Math.hypot(h,v));
     send(h/d,v/d);
   }
@@ -59,9 +65,10 @@ export function bindMovement(pad,enabled,send){
   pad.onpointermove=move;
   pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=e=>{if(pointer===e.pointerId)release();};
   window.addEventListener('keydown',e=>{
-    if(!bindings.includes(e.code)||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!enabled())return;
+    const action=direction(e.code);
+    if(!action||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!enabled())return;
     e.preventDefault();
-    if(!e.repeat){keys.add(e.code);emit();}
+    if(!e.repeat){keys.set(e.code,action);emit();}
   });
   window.addEventListener('keyup',e=>{if(keys.delete(e.code))emit();});
   window.addEventListener('blur',stop);

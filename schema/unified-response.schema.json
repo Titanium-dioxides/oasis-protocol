@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OASIS Unified successful reply",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version":{"const":"oasis-unified/2.0.0"},
+    "left":{"const":true},
+    "session":{"$ref":"#/$defs/key"},
+    "frame":{"$ref":"#/$defs/key"},
+    "sceneId":{"$ref":"#/$defs/key"},
+    "seq":{"type":"integer","minimum":0,"maximum":9007199254740991},
+    "level":{"type":"integer","minimum":0,"maximum":65535},
+    "revision":{"type":"integer","minimum":1,"maximum":9007199254740991},
+    "base":{"type":"integer","minimum":0,"maximum":9007199254740991},
+    "settings":{"type":"object","required":["format","world","capabilities"]},
+    "regions":{"type":"array","items":{"$ref":"#/$defs/region"},"oneOf":[{"maxItems":1,"minItems":1},{"maxItems":9,"minItems":9}]},
+    "near":{"type":"string"},
+    "hint":{"type":"string"},
+    "self":{"$ref":"#/$defs/pose"},
+    "peers":{"type":"array","items":{"type":"object","required":["id"],"allOf":[{"$ref":"#/$defs/pose"}]}},
+    "patch":{"type":"array","items":{"$ref":"#/$defs/change"}},
+    "removed":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/key"}}
+  },
+  "oneOf":[
+    {"required":["left"],"maxProperties":2},
+    {
+      "required":["revision","base","frame","sceneId","seq","level","near","hint"],
+      "not":{"required":["left"]},
+      "oneOf":[
+        {"required":["self","peers"],"properties":{"base":{"const":0},"patch":false,"removed":false}},
+        {"required":["patch","removed"],"properties":{"base":{"type":"integer","minimum":1},"self":false,"peers":false,"session":false}}
+      ]
+    }
+  ],
+  "$defs":{
+    "key":{"type":"string","minLength":1,"maxLength":128},
+    "motion":{"type":"object","required":["y","air"],"properties":{
+      "y":{"type":"number"},"air":{"type":"boolean"},"vy":{"type":"number"},
+      "low":{"type":"number"},"run":{"type":"number"},"pitch":{"type":"number"},"speed":{"type":"number"}
+    }},
+    "pose":{"type":"object","required":["x","z","yaw"],"properties":{
+      "id":{"$ref":"#/$defs/key"},"x":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"},
+      "motion":{"$ref":"#/$defs/motion"},"depth":{"type":"number"}
+    }},
+    "change":{"type":"object","required":["id"],"minProperties":2,"additionalProperties":false,"properties":{
+      "id":{"$ref":"#/$defs/key"},
+      "transform":{"type":"object","required":["x","z","yaw"],"additionalProperties":false,
+        "properties":{"x":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"}}},
+      "motion":{"anyOf":[{"$ref":"#/$defs/motion"},{"type":"null"}]},
+      "depth":{"type":["number","null"]}
+    }},
+    "region":{"type":"object","required":["key","x","z","w","d","h","bounded","blocks","doors"],"properties":{
+      "key":{"type":"string"},"x":{"type":"number"},"z":{"type":"number"},"bounded":{"type":"boolean"},
+      "w":{"type":"number","exclusiveMinimum":0},"d":{"type":"number","exclusiveMinimum":0},"h":{"type":"number","exclusiveMinimum":0},
+      "blocks":{"type":"array","items":{"type":"object","required":["x","z","w","d"]}},
+      "doors":{"type":"array","items":{"type":"object","required":["id","x","z"]}}
+    }}
+  }
+}
