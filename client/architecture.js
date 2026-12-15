@@ -1,0 +1,191 @@
+import * as T from './three.module.min.js';
+
+// One static batch per room. UVs are in metres, including the ceiling grid.
+const vertexShader=`
+attribute float kind;
+attribute vec3 tint;
+varying vec3 P,N,C;
+varying float K;
+void main(){
+  K=kind; P=position; N=normal; C=tint;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+const fragmentShader=`
+uniform float t,h,level,variant;
+varying vec3 P,N,C;
+varying float K;
+float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+float grid(vec2 p,float w){
+  vec2 f=abs(fract(p+.5)-.5);
+  vec2 e=smoothstep(vec2(w),vec2(w)+fwidth(p),f);
+  return 1.-min(e.x,e.y);
+}
+void main(){
+  vec2 uv=abs(N.y)>.5?P.xz:vec2(abs(N.x)>.5?P.z:P.x,P.y);
+  vec2 a=abs(mod(P.xz+vec2(2.5,2.),vec2(5.,4.))-vec2(2.5,2.));
+  float falloff=exp(-dot(a,a)*.25);
+  float grain=hash(floor(uv*175.))-.5;
+  vec3 c=C;
+  float d=length(cameraPosition-P);
+  bool floorTile=K<.5;
+  bool wall=K>.5&&K<1.5;
+  if(K<3.5){
+    float ao=min(smoothstep(-.09,.65,P.y),smoothstep(-.1,.65,h-P.y));
+    if(level<.5){
+      if(floorTile){
+        float carpet=sin(uv.x*330.)*sin(uv.y*290.);
+        c*=.78+.3*falloff+.12*grain+.048*carpet+.035*sin(uv.x*19.+sin(uv.y*4.));
+        c*=1.-.13*grid(uv*.72,.004);
+      }else if(wall){
+        float weave=sin(uv.x*45.+sin(uv.y*17.)*2.)*sin(uv.y*17.);
+        c*=.76+.27*falloff+.04*weave+.035*grain;
+        c*=.57+.43*ao;
+        c*=1.-.11*grid(vec2(uv.x*.87, .3),.002);
+        c*=.93+.07*N.z-.08*abs(N.x);
+      }else if(K<2.5){
+        c*=.73+.36*falloff+.085*grain;
+        c*=1.-.37*grid(uv*vec2(1.,1.25),.009);
+      }else c*=.9+.15*falloff;
+    }else{
+      float light=smoothstep(-.08,.08,sin(P.x*1.15+P.y*.65+P.z*.36));
+      float strip=exp(-pow(abs(P.x*.13+P.y*.08-.22),4.));
+      c*=.67+.15*strip+.22*light*strip+.04*grain;
+      if(wall)c*=(.72+.28*ao)*(.92-.1*abs(N.x));
+      if(K<2.5)c*=1.-.22*grid(uv*(level>1.5?4.:.57),.006);
+      if(level>1.5){
+        if(wall)c+=vec3(.05,.13,.12)*exp(-P.y*.6)*(.5+.5*sin(uv.x*6.+sin(uv.y*4.+t)+t));
+        if(floorTile){
+          vec2 v=uv+vec2(sin(uv.y*4.+t)+cos(uv.x*5.+t*.7),sin(uv.x*4.-t))*.055;
+          vec3 r=reflect(normalize(P-cameraPosition),vec3(0,1,0));
+          vec2 sky=v+r.xz*8./max(.08,r.y)+sin(v*14.+t)*.56;
+          float shine=1.-smoothstep(3.8,4.3,abs(sky.x));
+          c=vec3(.045,.46,.51)+vec3(.14,.25,.23)*sin(2.6*v.x+sin(3.*v.y+t))*.22;
+          c+=vec3(.46,.42,.38)*shine*(1.-grid(sky*.27,.04));
+          c+=.09*pow(abs(sin(v.x*7.+v.y*11.+t)),15.);
+          c*=1.-.16*grid(v*1.9,.01);
+        }
+      }
+    }
+  }
+  if(K>4.5)c*=.985+.015*sin(5.*t+variant);
+  c=mix(c,level<.5?vec3(.8,.725,.51):vec3(.74,.82,.8),min(.48,d*d*.00049));
+  gl_FragColor=vec4(c,1.);
+}`;
+
+export function build(map,seed){
+  const {width:w,depth:d,height:h,level}=map;
+  const hall=level!==0,bath=level===2,scene=new T.Scene();
+  const colors=['#dfcd8a','#e9d69b','#d6c696','#e5d29e','#d4c990'];
+  const wall=bath?'#f0faf3':hall?'#afafa3':colors[seed%colors.length];
+  const trim=bath?'#4a989a':hall?'#363f3e':'#756240';
+  scene.background=new T.Color(wall);
+  const cube=new T.BoxGeometry().toNonIndexed(),p=[],n=[],c=[],kind=[];
+  function box(x,y,z,sx,sy,sz,color,k=3){
+    const rgb=parseInt(color.slice(1),16);
+    const {position,normal}=cube.attributes;
+    for(let i=0;i<position.count;i++){
+      p.push(x+position.getX(i)*sx,y+position.getY(i)*sy,z+position.getZ(i)*sz);
+      n.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+      c.push((rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255);kind.push(k);
+    }
+  }
+  function label(text,x,y,z,width,height,bg,ink){
+    const cv=document.createElement('canvas');cv.width=768;cv.height=160;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,768,160);ctx.fillStyle=ink;
+    ctx.font='bold 80px "Microsoft YaHei",sans-serif';ctx.textAlign='center';
+    ctx.fillText(text,384,107,710);
+    const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+    const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex}));
+    mesh.position.set(x,y,z);scene.add(mesh);
+  }
+  function partition(x,z,sx,sz){
+    box(x,h/2,z,sx,h,sz,wall,1);
+    box(x,.085,z,sx+.045,.17,sz+.045,trim);
+    if(hall&&!bath)box(x,1.17,z,sx+.02,.12,sz+.02,'#bd783e');
+    box(x,h-.045,z,sx+.035,.09,sz+.035,trim);
+    // Layered contact shadow below every wall.
+    for(let i=0;i<3;i++){
+      const shadow=new T.Mesh(new T.PlaneGeometry(sx+.23+i*.36,sz+.23+i*.36),
+        new T.MeshBasicMaterial({color:0x190f00,transparent:true,opacity:.095-i*.024,depthWrite:false}));
+      shadow.rotation.x=-Math.PI/2;shadow.position.set(x,.006+i*.001,z);scene.add(shadow);
+    }
+  }
+  box(0,-.05,0,2*w,.1,2*d,hall?'#b5b9ad':'#a69060',0);
+  box(0,h+.05,0,2*w,.1,2*d,hall?'#a8aca9':'#e1d9b9',2);
+  for(const s of [-1,1]){
+    partition(s*(w+.1),0,.2,d*2);
+    partition(0,s*(d+.1),w*2,.2);
+  }
+  for(const o of map.blocks){
+    if(o.type==='bench'){
+      box(o.x,.2,o.z,.83,.4,2.72,trim);
+      box(o.x,.45,o.z,o.w,.12,o.d,'#8a573b');continue;
+    }
+    partition(o.x,o.z,o.w,o.d);
+  }
+  if(!hall){
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+      const x=i*5,z=j*4;
+      box(x,h-.035,z,1.94,.07,.64,'#817c66');
+      for(const a of [-1,1])box(x,h-.08,z+a*.14,1.79,.045,.17,'#fffde1',5);
+    }
+    // Small service outlets and vents.
+    for(const o of map.blocks.filter(o=>o.type==='column')){
+      box(o.x,.4,o.z+.531,.22,.15,.022,'#e2d9bd');
+      for(const a of [-1,1])box(o.x+a*.04,.4,o.z+.548,.025,.05,.02,'#504830');
+    }
+    for(const x of [-7.5,2.5,7.5])for(let j=0;j<9;j++)box(x,h-.025,2+j*.045,.82,.05,.025,'#504b37');
+  }else{
+    box(0,h-.04,0,10,.1,d*2,'#fafffb',5);
+    for(let i=-6;i<=6;i++)box(0,h-.16,i*2,10,.24,.13,trim);
+    for(const x of [-5,0,5])box(x,h-.3,0,.2,.5,2*d,trim);
+    for(const s of [-1,1]){
+      box(s*12.94,6,0,.12,3.5,d*2,'#fafbf1',5);
+      for(let j=-6;j<=6;j++)box(s*12.8,6,j*2,.3,3.6,.15,trim);
+      if(!bath){
+        box(s*10,4.2,0,6,.45,2*d,wall,1);
+        box(s*7,5.4,0,.08,.13,2*d,trim);
+        for(let j=-12;j<=12;j++)box(s*7,4.9,j,.06,1,.06,trim);
+      }
+    }
+    label(bath?'02    /    B A T H S':'01    /    C O N C O U R S E',0,5,-d+.1,8.5,1.74,trim,'#f5f0d9');
+  }
+  for(const door of map.doors){
+    const {x,z}=door;
+    const color=door.id==='concourse'||bath?'#285c55':hall?'#273d3c':'#635138';
+    box(x,1.23,z+.05,2.23,2.46,.2,trim);
+    for(const sign of [-1,1]){
+      box(x+sign*.51,1.17,z+.17,1,2.34,.08,color);
+      box(x+sign*.51,1.67,z+.22,.43,.72,.035,'#c8dcc0',4);
+      box(x+sign*.14,1.04,z+.26,.055,.42,.08,'#d0c198');
+    }
+    box(x,2.45,z+.12,2.1,.06,.33,'#fffddf',5);
+    label(door.title+'  /  '+door.label,x,2.83,z+.13,2.35,.46,color,'#fffde7');
+  }
+  cube.dispose();
+  const geo=new T.BufferGeometry();
+  for(const [key,values,size] of [['position',p,3],['normal',n,3],['tint',c,3],['kind',kind,1]])
+    geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
+  const uniforms={t:{value:0},h:{value:h},level:{value:level},variant:{value:seed%31}};
+  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms});
+  scene.add(new T.Mesh(geo,mat));
+  return {scene,animate(time){uniforms.t.value=time;},dispose(){
+    scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();});
+  }};
+}
+export function avatar(){
+  const body=new T.Group();
+  const part=(g,color,y,x=0,z=0)=>{
+    const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color}));
+    mesh.position.set(x,y,z);body.add(mesh);return mesh;
+  };
+  part(new T.CapsuleGeometry(.22,.39,5,12),0x374544,1.04);
+  part(new T.SphereGeometry(.18,16,12),0x28322f,1.61);
+  part(new T.BoxGeometry(.19,.047,.04),0xf6cd82,1.64,0,-.15);
+  for(const s of [-1,1]){
+    part(new T.CapsuleGeometry(.069,.41,4,10),0x384340,1.04,s*.273);
+    part(new T.CapsuleGeometry(.086,.57,4,10),0x26322e,.38,s*.115);
+  }
+  return body;
+}

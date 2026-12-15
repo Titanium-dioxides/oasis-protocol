@@ -1,6 +1,10 @@
 # OASIS 测试服务器
 
-## 当前测试服 · OASIS 1.5.1
+## 当前测试服 · OASIS Spatial Genesis 1.6.0
+
+游戏、网关和管理台使用各自的 95-genesis.conf，指向 /opt/oasis-genesis-1.6.0。网关提供新首页、/spatial、/journey 和 /creator/，管理台仍仅在本机。空间状态驻留内存，重启宿主会结束临时会话。切换前备份游戏和管理台数据。要回退到前版，撤下三个 95-genesis.conf，重新加载 systemd，先重启游戏再重启管理台和网关。见[空间协议](../docs/SPATIAL.md)。
+
+## 上一版本 · OASIS 1.5.1
 
 游戏与公网网关分别使用 90-movement.conf 指向 /opt/oasis-motion-1.5.1 和其中的 deploy 目录。同步更新网页脚本、Godot 运行桥接和两个世界包后，先重启游戏，再重启缓存前端资源的网关。回退此补丁时撤下这两个覆盖文件，执行 systemctl daemon-reload，按同样顺序重启。管理台、创作者中心和存档目录维持原配置。
 

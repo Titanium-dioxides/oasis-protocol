@@ -3,7 +3,7 @@ import {connectGraph} from '../sdk/engine.js';
 import base from '../examples/portals.json' with {type:'json'};
 
 // The station owns admission policy. Expiry is evaluated on use, even if ATLAS stops.
-export function atlasHost(me,db,catalog,engines,key,now=Date.now){
+export function atlasHost(me,db,catalog,engines,key,now=Date.now,spatial){
   const graph=connectGraph(base,engines);
   const worlds=[
     ...Object.entries(graph.worlds).map(([id,w])=>({id,title:w.title,engine:w.engine,manageable:w.engine==='godot'})),
@@ -37,7 +37,7 @@ export function atlasHost(me,db,catalog,engines,key,now=Date.now){
         return [p.node,{online:true,ms:Math.round(performance.now()-start)}];
       }catch{return [p.node,{online:false,ms:null}];}
     })));
-    return {at:now(),fingerprint:fingerprint(),edges,voice:probes.get('voice')??{online:false},
+    return {at:now(),spatial:spatial?.(),fingerprint:fingerprint(),edges,voice:probes.get('voice')??{online:false},
       worlds:worlds.map(w=>({...w,...(w.id==='fogharbor'?{online:true,ms:null}:probes.get(w.id)??{online:false}),...policy(w.id)}))};
   }
   async function handle(envelope){

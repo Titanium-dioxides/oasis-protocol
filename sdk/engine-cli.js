@@ -45,7 +45,7 @@ async function main(){
     }
     default:throw Error(help);
   }
-  console.log('OASIS Engine 1.4.0',service.url??service.descriptor.url);
+  console.log('OASIS Engine 1.4.0',service.url?service.url+'/journey':service.descriptor.url);
   process.once('SIGINT',service.close);process.once('SIGTERM',service.close);
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});

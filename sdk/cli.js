@@ -67,7 +67,7 @@ async function main(){
       console.log('Peer:',service.descriptor.url,'Descriptor:',resolve(v.out));
     }else{
       service=await launch(temp??dir,port,process.env.OASIS_MODEL_URL,temp?source:undefined);
-      console.log('OASIS Creator 1.4.0',service.url,service.descriptors.map(x=>x.node).join(', '));
+      console.log('OASIS Creator 1.4.0',service.url+'/journey',service.descriptors.map(x=>x.node).join(', '));
     }
     process.once('SIGINT',stop);process.once('SIGTERM',stop);
   }catch(err){await stop();throw err;}

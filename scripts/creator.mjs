@@ -22,7 +22,7 @@ try{
   const click=name=>page.getByRole('button',{name,exact:true}).click();
   const see=text=>page.getByText(text,{exact:true}).waitFor();
   const shot=name=>page.screenshot({path:output+'/'+name+'.png'});
-  await page.goto(process.argv[2]??group.url);
+  await page.goto(new URL('/journey',process.argv[2]??group.url).href);
   await click('交还铜钥匙');
   await click('登车去云汀站 →');
   await see('下潜至回声井 ↓');

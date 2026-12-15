@@ -1,3 +1,4 @@
+import {spatialRuntime} from './spatial.js';
 import {atlasHost} from './atlas-host.js';
 import { admit, engineAdmission, portalHost } from './portals.js';
 import { godotAsset } from './runtime.js';
@@ -11,7 +12,12 @@ import { infer } from './model.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const staticFiles={
-  '/':['client/index.html','text/html'],
+  '/':['client/genesis.html','text/html'],
+  '/journey':['client/index.html','text/html'],
+  '/genesis.js':['client/genesis.js','text/javascript'],
+  '/architecture.js':['client/architecture.js','text/javascript'],
+  '/spatial.js':['client/spatial.js','text/javascript'],
+  '/genesis.css':['client/genesis.css','text/css'],
   '/movement.js':['client/movement.js','text/javascript'],
   '/scene.js':['client/scene.js','text/javascript'],
   '/app.js':['client/app.js','text/javascript'],
@@ -168,7 +174,8 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
     return output;
   }
 
-  const atlas=node==='fogharbor'&&atlasKey?atlasHost(me,station.db,catalog,engines,atlasKey):null;
+  const spatial=node==='fogharbor'?spatialRuntime({rate:Number(process.env.OASIS_ENCOUNTER_RATE??.3)}):null;
+  const atlas=node==='fogharbor'&&atlasKey?atlasHost(me,station.db,catalog,engines,atlasKey,Date.now,spatial.stats):null;
   const api=node==='fogharbor'?portalHost(me,station.db,player,Date.now,engines,atlas?.policy):player;
   const server=http.createServer(async(req,res)=>{
     const json=(v,status=200)=>{
@@ -191,6 +198,7 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
       }
       requireThat(req.method==='POST' && req.headers['content-type']==='application/json' &&
         (!req.headers.origin || req.headers.origin===me.url),'REQUEST');
+      if(req.url==='/spatial'&&spatial)return json(spatial.handle(await body(req)));
       if(req.url==='/atlas'&&atlas&&!req.headers.origin)return json(await atlas.handle(await body(req)));
       if(req.url==='/rpc'){
         const r=authorize(me,await body(req));
@@ -215,6 +223,7 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
   server.requestTimeout=10000;
   await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
   me.url=advertise??('http://127.0.0.1:'+server.address().port);
+  const sweep=spatial&&setInterval(spatial.sweep,5000);
   const timer=station&&setInterval(()=>{
     for(const {run} of station.due()){
       try {station.tick(run);} catch(e){console.error('clock',node,e.message);}
@@ -224,6 +233,7 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
     descriptor:descriptor(),
     configure(list){me.peers=list;},
     async close(){
+      if(sweep)clearInterval(sweep);
       if(timer)clearInterval(timer);
       server.closeAllConnections();
       await new Promise(done=>server.close(done));

@@ -12,7 +12,7 @@ if ((Get-FileHash $runtime -Algorithm SHA512).Hash -ne 'C5837803B5C0718C66A8806D
 }
 if (!(Test-Path godot/web/godot.wasm)) { throw 'Run scripts/build-godot.ps1 first' }
 tar.exe -cf "$dest/app.tar" --exclude=smoke.log package.json package-lock.json atlas src client sdk schema/world.schema.json schema/engine.schema.json engine/demo layers/echowell layers/starport examples/portals.json examples/fogharbor-v1.json examples/skypier-v1.json examples/timetables.json godot/index.html godot/frame.js godot/web
-if ($LASTEXITCODE) { throw 'Cannot archive 1.5.1' }
+if ($LASTEXITCODE) { throw 'Cannot archive 1.6.0' }
 tar.exe -xf "$dest/app.tar" -C $stage
 if ($LASTEXITCODE) { throw 'Cannot unpack app' }
 New-Item -ItemType Directory "$stage/deploy" | Out-Null
@@ -28,7 +28,7 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot unpack runtime' }
     Move-Item -LiteralPath LICENSE -Destination bin/LICENSE
     $deps = @('ajv','fast-deep-equal','fast-uri','json-schema-traverse','require-from-string','three/LICENSE','three/package.json','three/build/three.module.min.js','three/build/three.core.min.js') | ForEach-Object { "node_modules/$_" }
-    tar.exe -czf "$dest/oasis-1.5.1-linux-x64.tar.gz" atlas engine godot bin client layers examples schema sdk src package.json deploy @deps
+    tar.exe -czf "$dest/oasis-1.6.0-linux-x64.tar.gz" atlas engine godot bin client layers examples schema sdk src package.json deploy @deps
     if ($LASTEXITCODE) { throw 'Cannot build archive' }
-    Get-FileHash "$dest/oasis-1.5.1-linux-x64.tar.gz" | Format-List
+    Get-FileHash "$dest/oasis-1.6.0-linux-x64.tar.gz" | Format-List
 } finally { Pop-Location }

@@ -33,7 +33,7 @@ try{
     assert.equal(Number(value.split('/')[1]).toFixed(1),entry==='deck'?'0.0':'-4.8');
     await shot(entry);
   };
-  await page.goto(live??group.url);
+  await page.goto(new URL('/journey',live??group.url).href);
   await page.waitForSelector('#gates');
   await shot('harbor');
   await page.mouse.click(545,420);

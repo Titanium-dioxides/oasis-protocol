@@ -45,7 +45,7 @@ try{
     await page.waitForTimeout(480);
     assert.deepEqual(await pos(el),end,'movement did not stop');
   }
-  await page.goto(live??game.url);
+  await page.goto(new URL('/journey',live??game.url).href);
   await page.waitForSelector('#joystick');
   await page.waitForSelector('#sky[data-position]');
   const spawn=await pos(sky);

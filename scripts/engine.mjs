@@ -31,7 +31,7 @@ try{
   page.on('pageerror',e=>{console.error(e);issues.push(e.message);});
   page.on('console',m=>{if(m.type()==='error'){issues.push(m.text());console.log(m.text().slice(0,200));}});
   const shot=id=>page.screenshot({path:out+'/'+id+'.png'});
-  await page.goto(live??game.url);
+  await page.goto(new URL('/journey',live??game.url).href);
   const check=async(id,x)=>{
     await page.locator('#universe').waitFor();
     assert.equal(await page.locator('#engineTitle').innerText(),'极昼花园');

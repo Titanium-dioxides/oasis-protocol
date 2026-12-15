@@ -17,7 +17,7 @@ try {
   page.on('pageerror',e=>issues.push(String(e)));
   page.on('console',m=>{if(m.type()==='error'||m.text().startsWith('Error:'))issues.push(m.text());});
   page.setDefaultTimeout(14000);
-  await page.goto(cluster.url);
+  await page.goto(new URL('/journey',cluster.url).href);
   const click=name=>page.getByRole('button',{name,exact:true}).click();
   await page.waitForSelector('#choices .primary');
   assert(await page.locator('#reset').isVisible(),issues.join(' | '));

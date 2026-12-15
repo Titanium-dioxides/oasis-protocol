@@ -27,6 +27,7 @@ try{
   const shot=name=>page.screenshot({path:out+'/'+name+'.png',fullPage:true});
   const see=s=>page.getByText(s,{exact:false}).first().waitFor();
   await page.goto(live??consoleApp.url);
+  await page.locator('#spatial:not([hidden])').waitFor();
   await see('已接入 6 个世界');
   assert.equal(await page.locator('.node').count(),6);
   await shot('overview');

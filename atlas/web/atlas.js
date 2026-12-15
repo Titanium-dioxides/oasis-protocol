@@ -17,6 +17,9 @@ const title=id=>data.worlds.find(w=>w.id===id)?.title??id;
 const flag=w=>data.stale?'<span class="warn">未知</span>':!w.online?'<span class="bad">离线</span>':w.until?'<span class="warn">暂停入场</span>':'<span class="ok">在线</span>';
 const engine=w=>w.engine==='godot'?'Godot 4':'Three.js';
 function metrics(){
+  const s=data.spatial;
+  $('spatial').hidden=!s||data.stale;
+  if(s)$('spatial').textContent='空间层在线 '+s.active+' 人　初始空间 '+s.counts[0]+' · 交汇层 '+s.counts[1]+' · 静水浴场 '+s.counts[2]+'　共享房间 '+s.shared+'　累计偶遇 '+s.encounters+' · 分离 '+s.separations;
   const {worlds,edges,incidents,voice,stale,samples}=data;
   const series=samples.slice(-24);
   const chart=series.map(({up,total},i)=>`<rect x="${i*4.5}" y="${31-(up===null?3:Math.max(4,up/Math.max(total,1)*24))}" width="2.7" height="${up===null?3:Math.max(4,up/Math.max(total,1)*24)}" fill="${up===total?'#65d8b3':'#e8a67b'}" rx="1.3"/>`).join('');

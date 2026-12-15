@@ -14,12 +14,12 @@ const hub='http://127.0.0.1:4188';
 const project=process.env.OASIS_ENGINE_PROJECT?resolve(process.env.OASIS_ENGINE_PROJECT,'world.pck'):undefined;
 const assets = new Map();
 let framePolicy="frame-src 'self'";
-for (const name of ['/', '/app.js', '/movement.js', '/scene.js', '/style.css', '/three.module.min.js', '/three.core.min.js']) {
+for (const name of ['/', '/journey', '/genesis.js','/genesis.css','/architecture.js','/spatial.js', '/app.js', '/movement.js', '/scene.js', '/style.css', '/three.module.min.js', '/three.core.min.js']) {
   const response = await fetch(local + name, { redirect: 'error', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw Error('Missing asset ' + name);
   if(name==='/')framePolicy=response.headers.get('content-security-policy')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('frame-src '))??framePolicy;
   let data = Buffer.from(await response.arrayBuffer());
-  if(hubEnabled && name==='/')data=Buffer.from(data.toString().replace('<nav>','<nav><a href="/creator/" class="creator-link">创作中心</a>'));
+  if(hubEnabled && name==='/journey')data=Buffer.from(data.toString().replace('<nav>','<nav><a href="/creator/" class="creator-link">创作中心</a>'));
   if(hubEnabled && name==='/style.css')data=Buffer.concat([data,Buffer.from(
     '.creator-link{display:inline-flex;align-items:center;color:#8ff4da;text-decoration:none;padding:5px 8px;font-size:13px}.creator-link:hover{text-decoration:underline}@media(max-width:600px){.creator-link{position:fixed;top:62px;right:20px;background:#0c1a26a8;border-radius:6px;font-size:12px}}')]);
   assets.set(name, { data, gzip: gzipSync(data), type: response.headers.get('content-type') });
@@ -87,7 +87,8 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
       'Vary':'Accept-Encoding', 'Cache-Control':req.url.startsWith('/three.') ? 'public, max-age=3600' : 'no-cache'});
     return res.end(bytes);
   }
-  if (req.url !== '/api' || req.method !== 'POST') return reply(404, 'NOT_FOUND');
+  const spatial=req.url==='/spatial';
+  if ((!spatial && req.url !== '/api') || req.method !== 'POST') return reply(404, 'NOT_FOUND');
   if (req.headers.origin !== 'http://' + authority || req.headers['content-type'] !== 'application/json')
     return reply(403, 'ORIGIN');
   if (!(Number(req.headers['content-length']) <= 8192)) return reply(413, 'BODY_LIMIT');
@@ -97,12 +98,17 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
     for await (const part of req) parts.push(part);
     input = JSON.parse(Buffer.concat(parts).toString());
   } catch { return reply(400, 'JSON'); }
-  if (!operations.has(input?.op) || typeof input.run !== 'string' || !/^[a-f0-9]{32}$/.test(input.run))
-    return reply(400, 'REQUEST');
-  if (input.op !== 'view' && !allowed(req.socket.remoteAddress, 4)) return reply(429, 'BUSY');
-  input.run = createHash('sha256').update('public/' + input.run).digest('hex').slice(0,32);
+  if(spatial){
+    if(!['enter','step','use','assist','leave'].includes(input?.op))return reply(400,'REQUEST');
+    if(input.op==='enter'&&!allowed(req.socket.remoteAddress,12))return reply(429,'BUSY');
+  }else{
+    if (!operations.has(input?.op) || typeof input.run !== 'string' || !/^[a-f0-9]{32}$/.test(input.run))
+      return reply(400, 'REQUEST');
+    if (input.op !== 'view' && !allowed(req.socket.remoteAddress, 4)) return reply(429, 'BUSY');
+    input.run = createHash('sha256').update('public/' + input.run).digest('hex').slice(0,32);
+  }
   try {
-    const response = await fetch(local + '/api', { method:'POST', redirect:'error',
+    const response = await fetch(local + req.url, { method:'POST', redirect:'error',
       headers:{'content-type':'application/json', origin:local}, body:JSON.stringify(input),
       signal:AbortSignal.timeout(6000) });
     let data = await response.json();
