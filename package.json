@@ -1,17 +1,70 @@
 {
-  "name": "oasis-protocol",
+  "name": "oasis-creator-sdk",
   "private": true,
-  "version": "0.1.0",
-  "description": "Portable world snapshots, event replay and dialogue adapters",
+  "version": "1.5.1",
+  "description": "Build, validate and host independent OASIS creator worlds",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
-    "test": "node --test",
-    "demo": "node src/cli.js examples/fogharbor.json"
+    "test": "node --test test/*.test.js",
+    "demo": "node src/cli.js examples/fogharbor.json",
+    "start": "node src/launch.js",
+    "interop": "node scripts/interop.mjs",
+    "test:movement": "node scripts/movement.mjs",
+    "test:3d": "node scripts/client.mjs",
+    "creator": "node sdk/cli.js",
+    "test:creator": "node scripts/creator.mjs",
+    "hub": "node sdk/cli.js hub",
+    "test:portals": "node scripts/portals.mjs",
+    "engine": "node sdk/engine-cli.js",
+    "engine:demo": "node sdk/engine-cli.js preview engine/demo",
+    "test:engine": "node scripts/engine.mjs",
+    "atlas": "node atlas/server.js",
+    "atlas:demo": "node atlas/server.js --demo",
+    "test:atlas": "node scripts/atlas.mjs",
+    "test:hub": "node scripts/hub.mjs"
   },
   "dependencies": {
-    "ajv": "8.20.0"
-  }
+    "ajv": "8.20.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  },
+  "bin": {
+    "oasis": "sdk/cli.js",
+    "oasis-engine": "sdk/engine-cli.js"
+  },
+  "exports": "./sdk/index.js",
+  "files": [
+    "atlas/*.js", "atlas/web/*.js", "atlas/web/*.html", "atlas/web/*.css",
+    "scripts/atlas.mjs", "scripts/movement.mjs", "docs/ATLAS.md", "sdk/*.js",
+    "src/*.js",
+    "client/*.js",
+    "client/index.html",
+    "client/style.css",
+    "layers/starport/*.json",
+    "layers/starport/model.obj",
+    "layers/echowell/*.json",
+    "examples/fogharbor-v1.json",
+    "examples/skypier-v1.json",
+    "examples/timetables.json",
+    "schema/world.schema.json",
+    "CREATOR.md",
+    "PROTOCOL.md",
+    "hub/*.js",
+    "hub/web/*.js",
+    "hub/web/*.css",
+    "hub/web/index.html",
+    "examples/portals.json",
+    "godot/empty.cfg", "godot/*.gd", "godot/*.tscn", "godot/project.godot", "godot/*.html", "godot/*.js",
+    "godot/web/*.gz", "godot/web/*.js", "godot/web/*.txt", "godot/web/godot.pck", "godot/web/godot.wasm",
+    "scripts/portals.mjs", "docs/PORTALS.md", "scripts/build-godot.ps1",
+    "engine/demo/*.json", "engine/demo/world.pck", "schema/engine.schema.json",
+    "engine/starter/project.godot","engine/starter/engine.json","engine/starter/export_presets.cfg",
+    "engine/starter/world.gd","engine/starter/world.tscn","engine/starter/addons/oasis/*.gd","engine/starter/addons/oasis/plugin.cfg",
+    "scripts/engine.mjs","scripts/engine-hub.mjs","docs/ENGINE.md","HUB.md"
+  ]
 }

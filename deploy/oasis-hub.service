@@ -1,0 +1,28 @@
+[Unit]
+Description=OASIS Creator Hub 1.2.0
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=oasis-hub
+StateDirectoryMode=0700
+WorkingDirectory=/opt/oasis-hub-1.2.0
+Environment=HUB_DATA=/var/lib/oasis-hub
+Environment=OASIS_REGISTRY_ROOT=/var/lib/oasis-hub
+ExecStartPre=/usr/bin/mkdir -p /var/lib/oasis-hub/registry
+ExecStartPre=/bin/sh -ec 'test -e /var/lib/oasis-hub/registry/starport.oasis || exec /usr/bin/cp /opt/oasis-sdk-1.1.0/operator/registry/starport.oasis /var/lib/oasis-hub/registry/starport.oasis'
+ExecStart=/opt/oasis-test/bin/node hub/server.js
+Restart=on-failure
+RestartSec=5
+UMask=0022
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=320M
+
+[Install]
+WantedBy=multi-user.target

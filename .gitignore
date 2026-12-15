@@ -5,3 +5,15 @@ drafts/
 *.log
 *.bundle
 *.zip
+/target/
+/.oasis/
+/.oasis-hub/
+/room-*.der
+/room-*.json
+/godot/.godot/
+/godot/web/
+*.gd.uid
+**/.godot/
+.oasis-engine/
+.oasis-atlas/
+/Open-ATLAS.cmd

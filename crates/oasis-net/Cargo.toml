@@ -1,0 +1,23 @@
+[package]
+name = "oasis-net"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+description = "Single-authority QUIC rooms and optional XR tracking for OASIS"
+
+[dependencies]
+oasis-core = { path = "../oasis-core" }
+anyhow = "1"
+bytes = "1"
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
+rcgen = { version = "0.13", default-features = false, features = ["crypto","ring"] }
+tokio = { version = "1", features = ["rt-multi-thread","macros","time","sync","io-util"] }
+serde = {version = "1", features = ["derive"]}
+serde_json = "1"
+sha2 = "0.10"
+glam = "0.30"
+openxr = { version = "0.19", optional = true }
+
+[features]
+openxr = ["dep:openxr"]

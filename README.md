@@ -1,10 +1,73 @@
 # OASIS Protocol · 绿洲协议
 
-**v0.1.0 · 实验版** ｜ [协议正文](PROTOCOL.md) · [世界包格式](schema/world.schema.json) · [雾港站示例](examples/fogharbor.json) · [参与共创](CONTRIBUTING.md)
+**[ATLAS 1.5.0 · 私有管理台](docs/ATLAS.md)** ｜ [OASIS Engine SDK 1.4.0](docs/ENGINE.md) ｜ [跨引擎星门](docs/PORTALS.md) ｜ [Creator Hub 1.4.0 · 创作者中心](HUB.md) ｜ [Creator SDK 1.1.0](CREATOR.md) ｜ 世界协议 v1.0.0 ｜ [协议正文](PROTOCOL.md) · [系统接入](V1.md) · [世界包格式](schema/world.schema.json) · [参与共创](CONTRIBUTING.md)
 
 让一部电影的结尾成为游戏的起点，再让游戏中的一次选择成为下一部电影的开场。
 
-OASIS is an experimental JSON interchange protocol for shared fictional worlds. Replay accepted events, bind a dialogue model and hand a precise story revision to a filmmaker. The demo runs offline after installation.
+## v1.5.1 · 在世界里行走
+
+电脑按住 **WASD 或方向键**，手机按住圆形摇杆往想去的方向拖。拖动画面转身，松开按键或摇杆停步。雾港站等网页场景可点「重置视角」回到起点。输入对话时不会走动。位置属于本次浏览，刷新后会回到当前世界的入口，旅程记录仍然保留。
+
+在雾港站按 E 或点星门选择目的地。星潮殿和极昼花园也支持键盘与触屏摇杆，点底部入口可以返回。进入 Godot 世界需要 WebGL 2。使用源码运行前先按[构建说明](docs/PORTALS.md)准备 Godot Web 资源，然后运行 `npm run test:movement` 验证键盘、触屏、跨引擎和聊天交互。另运行 `npm run test:creator` 验证星帆台。
+
+## ATLAS · 管理者
+
+解压完整发行包后使用 Node.js 22.13 或更新版本运行 `npm run atlas:demo`。访问[管理台](http://127.0.0.1:4192/)和[演示游戏](http://127.0.0.1:4174/)，试试「生成值班简报」「云汀站离线会影响哪些世界」「从雾港站怎么去星帆台」。本地演示与已部署的测试服相互独立。连接已有宿主、授权与故障恢复详见 [ATLAS 手册](docs/ATLAS.md)。
+
+## Engine SDK · 极昼花园
+
+解压 SDK，安装 Node.js 22.13 或更新版本，执行 `npm run engine:demo`。打开 [4180 预览](http://127.0.0.1:4180/)，点击穿越星门，选择极昼花园。用 Godot 4.5.1 导入 `engine/starter/project.godot` 可查看入口和出口标记。插件、打包、独立托管与申请流程见[开发手册](docs/ENGINE.md)。
+
+## 穿越星门
+
+离线体验包解压后运行 `npm start`，访问 [雾港站](http://127.0.0.1:4173/)，点击发光圆环或按 E。选择星光门前往星潮殿观星台，或走暗潮门进入侧廊。青色归航门回东码头，金色月台门回站台。若原旅程已在云汀站或其下游，可用隐私窗口体验新路线，原窗口保留旧旅程。
+
+从源码运行前请先安装依赖。Godot Web 运行时随 1.4.0 体验包分发，源码仓库不跟踪 Godot WebAssembly 运行时。构建方式与协议见[星门手册](docs/PORTALS.md)。
+
+## 通过网页提交世界
+
+在游戏宿主运行时，用第二个终端执行 `npm run hub`，打开[创作者中心](http://127.0.0.1:4188/creator/)。可上传 .oasis、套用模板、旋转查看模型、提交入口申请及查询审核进度。运营端单独监听本机 4189。详细步骤见[创作者中心手册](HUB.md)。
+
+## 创建自己的层级
+
+运行 `node sdk/cli.js init icebay`，然后运行 `node sdk/cli.js preview icebay`。在 http://127.0.0.1:4180/ 抵达云汀站，选择 icebay。也可以用 `node sdk/cli.js preview layers/starport` 体验纸船与星环。详见[打包、独立托管与模型接入](CREATOR.md)。
+
+## 先体验 3D 失物线
+
+使用 Node.js 22.13 或更新版本，在源码根目录运行。Windows 体验包已附前端和服务依赖，安装好 Node.js 后可直接双击 `Start-Oasis.cmd`。
+
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+打开 [本机雾港站](http://127.0.0.1:4173)。交还铜钥匙，登车去云汀站，灯塔亮起后选择「下潜至回声井」。向听澜打听钟声，解开谜题。三站的世界包和拍摄清单都可独立导出。新层级的接口与限制见[独立创作示例](layers/echowell/README.md)。旧版 v1.0.0 压缩包仍是两站版。
+
+雾港站、云汀站、回声井、角色模型分别运行在四个本机进程中。节点各自保管密钥和数据，使用显式配置的可信列表。关闭终端前按 Ctrl+C 退出。不要分发 `.oasis` 运行目录。3D 浏览器体验和 Rust QUIC 多人房间是两个独立入口。
+
+![雾港站列车到站预览](docs/harbor.png)
+
+## OASIS Network v1.0.0 · 联机房间与 VR 接口
+
+[启动房间与接入指南](crates/oasis-net/README.md) · [历史同步](crates/oasis-net/src/replica.rs) · [头显与双手姿态](crates/oasis-net/src/xr.rs)
+
+运行下面的命令，在本机创建一间临时 QUIC 房间。主机采纳归还钥匙事件，观察端会看到蓝灯亮起，并收到另一位参与者的模拟头部和双手姿态。无需头显或外部服务器。
+
+```sh
+cargo run --locked --release -p oasis-net -- demo
+```
+
+每个房间由创建者独立托管。历史使用可靠事件流，VR 姿态可选且不写入存档。当前提供引擎接入接口与模拟输入，尚未包含头显驱动、立体渲染或跨主机共识。协议、核心、网络三个组件分别版本化。
+
+## OASIS Core v1.0.0 · Rust 无图形运行时
+
+[核心开发指南与基准报告](crates/oasis-core/README.md) · [分支历史](crates/oasis-core/src/timeline.rs) · [实体模拟](crates/oasis-core/src/simulation.rs) · [模型适配](crates/oasis-core/src/dialogue.rs)
+
+Core 可读取 1.0.0 与旧版 0.1.0 世界包。使用 Rust 1.89.0，在仓库根目录运行以下命令即可观察旧版两个结局如何改变列车的运动和阿澄的台词。
+
+```sh
+cargo run --release --locked --example fogharbor
+```
 
 ## 第一站 · 雾港
 
@@ -20,7 +83,7 @@ OASIS is an experimental JSON interchange protocol for shared fictional worlds. 
 
 ## 快速运行 · Quick start
 
-在仓库根目录使用 Node.js 22 或更高版本和 npm。
+在仓库根目录使用 Node.js 22.13 或更高版本和 npm。
 
 ```sh
 npm ci --ignore-scripts
@@ -68,4 +131,4 @@ console.log(result);
 - **模型开发者**可以用同一个角色、两条时间线试演，检查是否错误地读到了另一条线的事实。
 - **导演**可以从指定节点拿到拍摄清单，指出还需要哪些素材标识和连续性信息。
 
-首版覆盖离线文件交换、单一起点的多分支回放、只读角色对话和镜头草稿导出。实时联机、世界模型内部状态互换、视频渲染、身份认证和授权结算留待后续讨论。当前仓库未指定开源许可证，示例内的使用声明只演示协议字段。
+世界模型内部状态互换、视频渲染、全网共识和授权结算不在本版范围内。当前仓库未指定开源许可证，示例内的使用声明只演示协议字段。

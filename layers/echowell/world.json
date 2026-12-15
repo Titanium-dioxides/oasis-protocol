@@ -1,0 +1,229 @@
+{
+  "protocol": "oasis/1.0.0",
+  "world": "echowell",
+  "credits": [
+    {
+      "id": "soundings",
+      "name": "听潮工作室 · Codex 独立创作示例",
+      "contribution": "回声井、听澜、钟序谜题与分镜"
+    },
+    {
+      "id": "line",
+      "name": "绿洲 · 失物线",
+      "contribution": "旅人和潮汐车票的跨站约定"
+    }
+  ],
+  "usage": {
+    "allowed": [
+      "local-preview",
+      "local-test",
+      "local-dialogue",
+      "local-travel",
+      "public-playtest"
+    ],
+    "requires_review": [
+      "commercial",
+      "publication",
+      "training",
+      "voice-cloning"
+    ],
+    "unlisted": "requires_review"
+  },
+  "entries": [
+    {
+      "id": "well",
+      "version": 1,
+      "kind": "place",
+      "name": "回声井",
+      "anchors": [
+        "悬在水面上的青铜钟",
+        "向上涌去的光点"
+      ],
+      "by": "soundings"
+    },
+    {
+      "id": "listener",
+      "version": 1,
+      "kind": "character",
+      "name": "听澜",
+      "anchors": [
+        "替海底失物辨认声音的守井人"
+      ],
+      "by": "soundings"
+    },
+    {
+      "id": "traveler",
+      "version": 1,
+      "kind": "character",
+      "name": "旅人",
+      "by": "line"
+    },
+    {
+      "id": "ticket",
+      "version": 1,
+      "kind": "prop",
+      "name": "潮汐车票",
+      "anchors": [
+        "云汀站的印章"
+      ],
+      "by": "line"
+    }
+  ],
+  "snapshot": {
+    "id": "origin@0",
+    "work": "第七年的汽笛",
+    "by": "soundings",
+    "refs": [
+      "well@1",
+      "listener@1",
+      "traveler@1",
+      "ticket@1"
+    ],
+    "state": {
+      "phase": "closed"
+    }
+  },
+  "rules": {
+    "id": "resonance@1",
+    "by": "soundings",
+    "actions": {
+      "arrive": {
+        "actor": "traveler",
+        "when": {
+          "phase": "closed"
+        },
+        "set": {
+          "phase": "still"
+        }
+      },
+      "deep": {
+        "actor": "traveler",
+        "when": {
+          "phase": "still"
+        },
+        "set": {
+          "phase": "one"
+        }
+      },
+      "false_start": {
+        "actor": "traveler",
+        "when": {
+          "phase": "still"
+        },
+        "set": {
+          "phase": "miss"
+        }
+      },
+      "bright": {
+        "actor": "traveler",
+        "when": {
+          "phase": "one"
+        },
+        "set": {
+          "phase": "two"
+        }
+      },
+      "double_low": {
+        "actor": "traveler",
+        "when": {
+          "phase": "one"
+        },
+        "set": {
+          "phase": "miss"
+        }
+      },
+      "resolve": {
+        "actor": "traveler",
+        "when": {
+          "phase": "two"
+        },
+        "set": {
+          "phase": "open"
+        }
+      },
+      "double_high": {
+        "actor": "traveler",
+        "when": {
+          "phase": "two"
+        },
+        "set": {
+          "phase": "miss"
+        }
+      },
+      "retry": {
+        "actor": "traveler",
+        "when": {
+          "phase": "miss"
+        },
+        "set": {
+          "phase": "still"
+        }
+      },
+      "post": {
+        "actor": "traveler",
+        "when": {
+          "phase": "open"
+        },
+        "set": {
+          "phase": "harbor"
+        }
+      },
+      "release": {
+        "actor": "traveler",
+        "when": {
+          "phase": "open"
+        },
+        "set": {
+          "phase": "sea"
+        }
+      }
+    }
+  },
+  "capabilities": [
+    {
+      "id": "listen@1",
+      "by": "soundings",
+      "provides": "character.dialogue/1",
+      "reads": [
+        "phase"
+      ],
+      "writes": [],
+      "timeout_ms": 3500,
+      "fallback": {
+        "line": "先听沉钟，再听浮钟。最后一声，回到开始。",
+        "emotion": "quiet"
+      }
+    }
+  ],
+  "branches": [
+    {
+      "id": "main",
+      "from": "origin@0",
+      "events": []
+    }
+  ],
+  "editors": [
+    "soundings"
+  ],
+  "films": [
+    {
+      "id": "opening",
+      "at": "main@0",
+      "by": "soundings",
+      "shot": "镜头沿一条发光的缆索下潜。海平面倒悬在井口。",
+      "status": "draft"
+    }
+  ],
+  "portals": {
+    "exits": [],
+    "arrivals": [
+      {
+        "branch": "main",
+        "remote": "skypier",
+        "action": "arrive",
+        "subject": "traveler@1",
+        "souvenir": "ticket@1"
+      }
+    ]
+  }
+}

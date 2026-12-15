@@ -1,0 +1,168 @@
+{
+  "protocol": "oasis/1.0.0",
+  "world": "skypier",
+  "credits": [
+    {
+      "id": "a",
+      "name": "甲 · 示例导演",
+      "contribution": "云汀站与舟白"
+    },
+    {
+      "id": "b",
+      "name": "乙 · 示例游戏作者",
+      "contribution": "到站与点灯规则"
+    },
+    {
+      "id": "c",
+      "name": "丙 · 示例模型作者",
+      "contribution": "值班员表演"
+    }
+  ],
+  "usage": {
+    "allowed": [
+      "local-preview",
+      "local-test",
+      "local-travel",
+      "local-dialogue"
+    ],
+    "requires_review": [
+      "publication",
+      "commercial",
+      "training",
+      "voice-cloning"
+    ],
+    "unlisted": "requires_review"
+  },
+  "entries": [
+    {
+      "id": "pier",
+      "version": 1,
+      "kind": "place",
+      "name": "云汀站",
+      "anchors": [
+        "琥珀色灯塔",
+        "悬浮的拱门"
+      ],
+      "by": "a"
+    },
+    {
+      "id": "keeper",
+      "version": 1,
+      "kind": "character",
+      "name": "舟白",
+      "anchors": [
+        "天文台值守人"
+      ],
+      "by": "a"
+    },
+    {
+      "id": "traveler",
+      "version": 1,
+      "kind": "character",
+      "name": "旅人",
+      "by": "a"
+    },
+    {
+      "id": "ticket",
+      "version": 1,
+      "kind": "prop",
+      "name": "潮汐车票",
+      "anchors": [
+        "蓝色波纹",
+        "雾港站的铜印"
+      ],
+      "by": "a"
+    }
+  ],
+  "snapshot": {
+    "id": "origin@0",
+    "work": "云海的尽头",
+    "by": "a",
+    "refs": [
+      "pier@1",
+      "keeper@1",
+      "traveler@1",
+      "ticket@1"
+    ],
+    "state": {
+      "present": false,
+      "beacon": "dark",
+      "ticket": "absent"
+    }
+  },
+  "rules": {
+    "id": "landing@1",
+    "by": "b",
+    "actions": {
+      "arrive": {
+        "actor": "traveler",
+        "when": {
+          "present": false,
+          "ticket": "absent"
+        },
+        "set": {
+          "present": true,
+          "ticket": "stamped"
+        }
+      },
+      "light": {
+        "actor": "keeper",
+        "when": {
+          "present": true,
+          "beacon": "dark"
+        },
+        "set": {
+          "beacon": "amber"
+        }
+      }
+    }
+  },
+  "capabilities": [
+    {
+      "id": "performance@1",
+      "by": "c",
+      "provides": "character.dialogue/1",
+      "reads": [
+        "beacon",
+        "ticket"
+      ],
+      "writes": [],
+      "timeout_ms": 3500,
+      "fallback": {
+        "line": "云海正在散开。",
+        "emotion": "quiet"
+      }
+    }
+  ],
+  "branches": [
+    {
+      "id": "main",
+      "from": "origin@0",
+      "events": []
+    }
+  ],
+  "editors": [
+    "a"
+  ],
+  "films": [
+    {
+      "id": "opening",
+      "at": "main@0",
+      "by": "a",
+      "shot": "云汀站的灯塔在云海里等候末班车。",
+      "status": "draft"
+    }
+  ],
+  "portals": {
+    "exits": [],
+    "arrivals": [
+      {
+        "branch": "main",
+        "remote": "fogharbor",
+        "action": "arrive",
+        "subject": "traveler@1",
+        "souvenir": "ticket@1"
+      }
+    ]
+  }
+}

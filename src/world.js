@@ -68,6 +68,19 @@ export function loadWorld(input) {
     check(entries.has(ref), 'REFERENCE', ref);
     return entries.get(ref);
   }), entry => entry.id);
+  if (w.portals) {
+    for (const routes of [w.portals.exits, w.portals.arrivals]) {
+      unique(routes, r => [r.branch, r.remote, r.subject].join('/'));
+      for (const r of routes) {
+        const subject = entries.get(r.subject);
+        check(r.remote !== w.world && w.branches.some(b => b.id === r.branch), 'ROUTE', r.remote);
+        check(snapshot.refs.includes(r.subject) && subject.kind === 'character' &&
+          snapshot.refs.includes(r.souvenir) && entries.get(r.souvenir).kind === 'prop',
+          'ROUTE', r.subject);
+        check(rules.actions[r.action]?.actor === subject.id, 'ROUTE', r.action);
+      }
+    }
+  }
   const field = k => check(Object.hasOwn(snapshot.state, k), 'FIELD', k);
   for (const { actor, when, set } of Object.values(rules.actions)) {
     check(active.has(actor), 'REFERENCE', actor);

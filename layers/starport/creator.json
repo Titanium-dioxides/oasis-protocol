@@ -1,0 +1,11 @@
+{
+  "sdk": "oasis-creator/1.1.0",
+  "id": "starport",
+  "version": "1.0.0",
+  "entryLabel": "跃迁至星帆台  ↗",
+  "palette": [
+    "#130f32",
+    "#82f6ed",
+    "#ffb565"
+  ]
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=OASIS public HTTP game entrance
+Wants=network-online.target oasis-test.service
+After=network-online.target oasis-test.service
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/oasis-public
+EnvironmentFile=/etc/oasis-public.env
+ExecStart=/opt/oasis-test/bin/node /opt/oasis-public/public.mjs
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

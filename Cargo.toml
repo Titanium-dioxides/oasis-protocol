@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/oasis-core", "crates/oasis-net"]
+default-members = ["crates/oasis-core"]
+resolver = "3"

@@ -1,0 +1,33 @@
+{
+  "id": "aurora",
+  "title": "极昼花园",
+  "author": "OASIS Studio",
+  "version": "1.0.0",
+  "format": "oasis-engine/1.4.0",
+  "engine": "godot",
+  "sha256": "98fb00afa7e9558cabd2f881310da3eb53f27129c449a2afe6095bee6d94e00d",
+  "entrances": [
+    {
+      "from": [
+        "fogharbor"
+      ],
+      "id": "sunrise",
+      "label": "晨光桥"
+    },
+    {
+      "from": [
+        "fogharbor"
+      ],
+      "id": "grove",
+      "label": "花树下"
+    }
+  ],
+  "exits": [
+    {
+      "entrance": "dock",
+      "id": "ferry",
+      "label": "渡口",
+      "world": "fogharbor"
+    }
+  ]
+}

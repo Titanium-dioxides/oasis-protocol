@@ -1,0 +1,13 @@
+{
+  "profile":"oasis-portals/1.3.0",
+  "worlds":{
+    "fogharbor":{"title":"雾港站","engine":"three","entrances":{"platform":"站台","dock":"东码头"}},
+    "tidehall":{"title":"星潮殿","engine":"godot","entrances":{"deck":"观星台","gallery":"侧廊"}}
+  },
+  "edges":[
+    {"from":"fogharbor","exit":"starlight","label":"星光门","world":"tidehall","entrance":"deck"},
+    {"from":"fogharbor","exit":"undertow","label":"暗潮门","world":"tidehall","entrance":"gallery"},
+    {"from":"tidehall","exit":"home","label":"归航门","world":"fogharbor","entrance":"dock"},
+    {"from":"tidehall","exit":"station","label":"月台门","world":"fogharbor","entrance":"platform"}
+  ]
+}

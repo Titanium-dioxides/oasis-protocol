@@ -1,0 +1,28 @@
+[Unit]
+Description=OASIS ATLAS 1.5.0 private management console
+After=oasis-test.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=oasis-atlas
+StateDirectoryMode=0700
+WorkingDirectory=/opt/oasis-atlas-1.5.0
+Environment=ATLAS_DATA=/var/lib/oasis-atlas
+Environment=ATLAS_GAME=http://127.0.0.1:4173
+Environment=ATLAS_PORT=4192
+ExecStart=/opt/oasis-test/bin/node /opt/oasis-atlas-1.5.0/atlas/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+MemoryMax=160M
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

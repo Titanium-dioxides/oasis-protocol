@@ -1,0 +1,11 @@
+{
+  "sdk": "oasis-creator/1.1.0",
+  "id": "echowell",
+  "version": "1.0.0",
+  "entryLabel": "下潜至回声井  ↓",
+  "palette": [
+    "#062030",
+    "#6bfdf4",
+    "#ffcf7b"
+  ]
+}

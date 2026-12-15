@@ -1,0 +1,15 @@
+config_version=5
+[application]
+config/name="OASIS Aurora"
+run/main_scene="res://world.tscn"
+[autoload]
+Oasis="*res://addons/oasis/oasis.gd"
+[editor_plugins]
+enabled=PackedStringArray("res://addons/oasis/plugin.cfg")
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1

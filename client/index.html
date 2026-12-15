@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10222c">
+<title>绿洲 · 失物线</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="sky" aria-label="失物线 3D 站台，WASD 或方向键移动，拖动旋转视角"></canvas>
+<div class="shade"></div>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" width="37" height="37" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="20" cy="20" r="17"/><path d="M4 25h32M9 30h22M8 25l12-15 12 15M17 25l8-9"/></svg> OASIS <span>绿 洲</span></div>
+<nav><button id="vr" hidden>进入 VR</button><button id="info"><i></i> 节点</button><button id="export">导出</button><button id="new">＋ 新旅程</button></nav>
+</header>
+<main>
+<div class="eyebrow"><b>失物线</b> <em></em> <span id="code">01 / 03</span></div>
+<h1 id="place">雾港站</h1>
+<div id="location">FOG HARBOR</div>
+</main>
+<aside><button id="gates" hidden>◎ 穿越星门</button><span id="sceneStatus"></span><button id="reset">重置视角</button></aside>
+<section id="story" aria-live="polite">
+<div class="speaker"><span id="name">阿澄</span> <small id="role">站台值班员</small></div>
+<p id="text">雾正在散开……</p>
+<div id="choices"></div>
+<form id="chat" hidden><input id="question" maxlength="256" autocomplete="off" placeholder="想问些什么？" required><button class="primary">发送</button><button id="closeChat" type="button">返回</button></form>
+</section>
+<footer><span id="revision"></span><span id="hint">WASD / 方向键移动 · 拖动环视 · 滚轮缩放</span></footer>
+<dialog id="panel"><button id="close" aria-label="关闭">×</button><h2 id="title"></h2><div id="body"></div></dialog>
+<div id="universe" hidden>
+  <div id="hallTitle"><small>OASIS　 /　 GODOT 4</small><h1 id="engineTitle"></h1><span id="landing"></span></div>
+  <div id="hallControls"><span>摇杆 / WASD 移动 · 拖动环视 · E 穿越</span>
+    <div id="engineDoors"></div>
+  </div>
+</div>
+<div id="joystick" tabindex="-1" role="group" aria-label="移动摇杆" title="按住方向移动，也可使用 WASD 或方向键" hidden><span></span><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m44 15 6-6 6 6M85 44l6 6-6 6M44 85l6 6 6-6M15 44l-6 6 6 6"/></svg></div>
+<div id="crossing" hidden role="status"><strong id="progress"></strong><button id="cancel">取消</button></div>
+<div id="notice" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body></html>

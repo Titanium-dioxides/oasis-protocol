@@ -1,0 +1,24 @@
+[Unit]
+Description=OASIS independent Starport creator node
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=oasis-starport
+StateDirectoryMode=0700
+WorkingDirectory=/opt/oasis-sdk-1.1.0
+ExecStart=/opt/oasis-test/bin/node sdk/cli.js serve starport-1.0.0.oasis --host host.json --data /var/lib/oasis-starport --port 14175 --out /var/lib/oasis-starport/peer.json
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,102 @@
+{
+  "title": "回声井",
+  "subtitle": "ECHO WELL",
+  "role": "守井人",
+  "policy": {
+    "choices": [
+      "deep",
+      "false_start",
+      "bright",
+      "double_low",
+      "resolve",
+      "double_high",
+      "retry",
+      "post",
+      "release"
+    ],
+    "after": {}
+  },
+  "labels": {
+    "arrive": "沉入井底",
+    "deep": "敲沉钟",
+    "false_start": "敲浮钟",
+    "bright": "敲浮钟",
+    "double_low": "敲沉钟",
+    "resolve": "敲沉钟",
+    "double_high": "敲浮钟",
+    "retry": "重新听音",
+    "post": "寄回雾港",
+    "release": "归还大海"
+  },
+  "notes": {
+    "deep": 196,
+    "false_start": 392,
+    "bright": 392,
+    "double_low": 196,
+    "resolve": 196,
+    "double_high": 392
+  },
+  "screens": {
+    "still": {
+      "status": "静水 · 〇 / 三",
+      "line": "听，票背有三道刻痕。先沉入海底，再浮上水面，最后回到原处。",
+      "shot": "水面上悬着一口青铜钟，近景是三道暗淡的刻痕。",
+      "actions": [
+        "deep",
+        "false_start"
+      ]
+    },
+    "one": {
+      "status": "初响 · 一 / 三",
+      "line": "第一圈亮了。气泡正往上走，下一声该往哪儿去？",
+      "shot": "低音震开薄雾，最左边的刻痕亮起。",
+      "actions": [
+        "double_low",
+        "bright"
+      ]
+    },
+    "two": {
+      "status": "应声 · 二 / 三",
+      "line": "两声叠在一起了。还记得水滴最初落在哪儿吗？",
+      "shot": "左、中两道光纹连成波峰，水中的钟影轻晃。",
+      "actions": [
+        "resolve",
+        "double_high"
+      ]
+    },
+    "miss": {
+      "status": "失谐 · 余音消散",
+      "line": "水把声音吞了。记住这三个字，沉、浮、沉。",
+      "shot": "红光从钟口退去，井水重归平静。",
+      "actions": [
+        "retry"
+      ]
+    },
+    "open": {
+      "status": "三响 · 井门开启",
+      "line": "是雾港七年前丢失的第一声汽笛。我替它收了这么久，今天由你选一个去处。",
+      "shot": "钟身升起，琥珀光里浮出一缕汽笛。",
+      "actions": [
+        "post",
+        "release"
+      ]
+    },
+    "harbor": {
+      "status": "结局 · 隔海来信",
+      "line": "汽笛穿过票根，落在雾港的候车室。七年前等车的那个人，终于听见了回音。",
+      "shot": "金色光点逆流而上，一张车票映出远处的候车窗。",
+      "actions": []
+    },
+    "sea": {
+      "status": "结局 · 鲸落之后",
+      "line": "你松开手。井底传来一声更长的答复。那不是火车，是一头终于找回歌声的鲸。",
+      "shot": "蓝色光环缓缓下沉，成群的微光跟随鲸歌游向深海。",
+      "actions": []
+    }
+  },
+  "dialogue": {
+    "intro": "我叫听澜。岸上有座失物招领处，我在水下专收那些没能传到的声音。",
+    "hint": "沉钟是低音，浮钟是高音。先低，再高，最后再低。听不见也可以看钟下的三盏灯。",
+    "open": "寄回去，等车的人会听见它。还给海，藏在深处的声音就能回家。"
+  }
+}

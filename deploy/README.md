@@ -1,0 +1,95 @@
+# OASIS 测试服务器
+
+## 当前测试服 · OASIS 1.5.1
+
+游戏与公网网关分别使用 90-movement.conf 指向 /opt/oasis-motion-1.5.1 和其中的 deploy 目录。同步更新网页脚本、Godot 运行桥接和两个世界包后，先重启游戏，再重启缓存前端资源的网关。回退此补丁时撤下这两个覆盖文件，执行 systemctl daemon-reload，按同样顺序重启。管理台、创作者中心和存档目录维持原配置。
+
+## 上一版本 · OASIS ATLAS 1.5.0
+
+游戏由 80-atlas.conf 指向 /opt/oasis-atlas-1.5.0。网关与创作者中心保持 1.4.0。独立的 oasis-atlas.service 仅监听 127.0.0.1:4192，使用 /var/lib/oasis-atlas 存储运维记忆、审计和签名身份。/etc/oasis-atlas-host.env 保存授权公钥。网关没有管理路由。见 [ATLAS 手册](../docs/ATLAS.md)。
+
+回退前检查并恢复所有暂停的入场，备份 /var/lib/oasis-test 与 /var/lib/oasis-atlas。停止 ATLAS，撤下游戏单元的 80-atlas.conf，重新加载 systemd，先重启游戏再重启网关。旧版本不会读取 ATLAS 入场策略。独立安装包 deploy/install.sh 仍只安装游戏，管理台须单独配置身份和服务。
+
+## 上一版本 · OASIS Engine SDK 1.4.0
+
+游戏、网关和 Hub 使用各自 70-engine.conf 指向 /opt/oasis-engine-1.4.0。游戏与网关设置 OASIS_ENGINE_PROJECT 为该版本 engine/demo 的绝对路径。极昼花园作为已审核的同机示例运行，有独立签名进程。旧版注册表挂载、存档和 4173 入口保留，4189 仍仅本机可用。提交第三方引擎清单的流程见[开发手册](../docs/ENGINE.md)。
+
+回退前备份游戏与 Hub 数据。撤销三个 70-engine.conf 并重新加载 systemd，依次重启 Hub、宿主、网关。旧版不认识新世界，回退前应让访客先返回雾港。初装脚本只安装全新的本机游戏宿主。
+
+## 旧版本 · OASIS 1.3.0
+
+游戏宿主和公网网关经 60-portal.conf 切换到 /opt/oasis-portals-1.3.0。沿用原 4173 入口、数据目录、只读注册表和独立 Hub 1.2.0 服务。星潮殿使用宿主派生的回环服务。WebAssembly 由网关按需流式返回。公网 HTTP 使用静音模式。见[传送门手册](../docs/PORTALS.md)。
+
+部署前应备份游戏和 Hub 数据。回退时仅撤销游戏与网关的 60-portal.conf，重新加载 systemd，先重启游戏并检查就绪，再重启网关。旧版忽略星门表。初装脚本仅用于全新回环部署，不能直接覆盖现有服务。
+
+## 创作者中心 · Creator Hub 1.2.0
+
+创作者中心由 `oasis-hub.service` 独立运行，程序位于 `/opt/oasis-hub-1.2.0`，使用 SDK 1.1.0 的运行时与世界包。网页网关通过 `50-hub.conf` 将 /creator/ 转到本机 4188，并限制可转发的操作。运营端只监听回环地址 4189。使用本机 SSH 本地转发访问运营端时请保持两侧端口一致，访问 http://127.0.0.1:4189/creator/#review 。
+
+Hub 状态位于 `/var/lib/oasis-hub`，包含 hub.sqlite、trusted 与 registry。游戏宿主通过 systemd 只读绑定该 registry 到旧 SDK 注册表位置。当前发布流程为审核、确认注册、维护时重启 oasis-test、刷新验证。请同时备份 Hub 状态和各游戏节点数据。不要把运营服务暴露至公网。
+
+## 底层宿主 · Creator SDK 1.1.0
+
+历史运行路径为 `/opt/oasis-sdk-1.1.0`。宿主和网页网关通过 `40-creator.conf` 切换启动路径，之前的 `30-echowell.conf` 保留作回退。以下双站、回声井部署说明为历史基线。初装脚本不会自动升级已有服务。
+
+| 服务 | 数据与职责 |
+| --- | --- |
+| oasis-test | 雾港站、云汀站、回声井和本机角色服务继续使用 /var/lib/oasis-test |
+| oasis-public | 通过已有的 TCP 4173 提供匿名 HTTP 试玩 |
+| oasis-starport | 独立运行星帆台，使用 /var/lib/oasis-starport，签名节点监听 127.0.0.1 的 14175 端口 |
+
+宿主注册根目录为 `/opt/oasis-sdk-1.1.0/operator`。安装记录位于其 registry 子目录。备份范围包括两个服务的数据目录、来源公钥、注册记录、世界包和服务配置。切换宿主前请确认旧存档可读。请勿将运行目录打入分发包。
+
+在项目根目录运行 `node deploy/check.mjs http://127.0.0.1:4173/ starport` 检查隧道和节点，运行 `node scripts/creator.mjs` 启动隔离浏览器验收。后者可附加公网游戏地址以验证线上路线，会创建一趟新旅程。
+
+## 基础服务器
+
+适用于 Linux x86_64、glibc、systemd。服务器需要 Bash、tar、gzip、sha256sum 和 ss。应用使用自带的 Node.js 24.24.0 及离线对话模型。无需安装 Docker 或在服务器上运行 npm。部署者通过 SSH 使用 root 安装，应用由 systemd 使用动态低权限用户运行。
+
+## 部署
+
+在 Windows 项目根目录运行。服务器主机指纹应已独立核对并保存在当前用户的 known_hosts 中。SSH 优先使用当前用户的 id_ed25519，需要时会在本机提示认证。
+
+```powershell
+.\deploy\build.ps1
+$server = Read-Host '服务器 IPv4'
+.\deploy\connect.ps1 -Server $server
+```
+
+构建读取本地 Git 标签 v1.0.0，叠加回声井世界包与当前接入代码，按锁文件安装生产依赖，只打包运行所需文件。首次部署校验压缩包 SHA-256，检查已有目录、服务、端口和运行环境。通过入口、资源、节点发现和对话测试后设置开机启动。再次执行相同安装包会复用现有服务。校验值不同则拒绝覆盖。
+
+看到 `OASIS_READY` 后，在这台电脑打开 [绿洲](http://127.0.0.1:4173/)。保留终端窗口。应用严格检查 Host 与 Origin，请使用 127.0.0.1 和端口 4173。关闭窗口只会断开隧道。重新连接时执行以下命令。
+
+```powershell
+.\deploy\connect.ps1 -Server $server -TunnelOnly
+```
+
+隧道和服务器入口均只绑定 127.0.0.1。服务器本机进程也能访问此入口。无需在安全组开放 4173 或 UDP 端口。此配置运行浏览器版和四个本机节点，未启用公网联邦和外部模型。
+
+## 运维
+
+在服务器终端使用以下命令查看运行状态和最近日志，最后一条命令用于停止服务并取消开机启动。
+
+```sh
+systemctl status oasis-test.service --no-pager
+journalctl -u oasis-test.service -n 50 --no-pager
+systemctl disable --now oasis-test.service
+```
+
+程序位于 `/opt/oasis-test`。世界进度、SQLite 数据库和节点密钥保存在 `/var/lib/oasis-test`。停止服务后再备份该目录，并保护好备份中的密钥。请勿将数据目录提交到仓库。
+
+## 可选的公网试玩入口
+
+公网服务与 SSH 入口可以同时运行。独立的 `oasis-public.service` 绑定服务器网卡的私有 IPv4 地址和 TCP 4173。云平台将公网流量转到这个地址。云防火墙只需为游戏放行 TCP 4173。此模式通过明文 HTTP 提供匿名试玩，请勿提交敏感信息。
+
+公网服务从 `/etc/oasis-public.env` 读取 `OASIS_BIND`（网卡私有 IPv4）和 `OASIS_PUBLIC_IP`（浏览器访问的公网 IPv4）。`/opt/oasis-public/` 包含 `deploy/public.mjs` 和当前版本的 `client/app.js`。服务启动时从本机节点加载其余静态资源，只转发玩家 API。更新客户端后需重启公网服务。公网和 SSH 入口使用独立的旅程编号空间。
+
+在外部电脑执行 `node deploy/check.mjs http://公网IPv4:4173/` 检查公网资源、节点发现和角色对话。省略网址可检查本机 SSH 入口。
+
+如需恢复仅 SSH 访问，在服务器执行 `systemctl disable --now oasis-public.service` 并移除云防火墙对应的 4173 入站规则。此操作保留两个世界的存档。
+
+## 回声井实验部署
+
+此前的三站版以 `/opt/oasis-echo` 为运行目录，复用 `/opt/oasis-test` 的 Node.js、依赖、基础模板及 Schema。两个服务均通过各自的 `30-echowell.conf` 覆盖启动路径。公网网关运行于 `/opt/oasis-echo/deploy`，其中 `app.js` 链接到新客户端。更新时请先用 `systemctl cat oasis-test oasis-public` 确认实际路径。
+
+三个世界共用原数据目录但各自使用独立数据库。备份请涵盖整个目录。旧版的两站启动器无法接续已经下潜的旅程，回退时应保留第三站的数据库与密钥。

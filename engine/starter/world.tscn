@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://world.gd" id="1"]
+[ext_resource type="Script" path="res://addons/oasis/entrance.gd" id="2"]
+[ext_resource type="Script" path="res://addons/oasis/exit.gd" id="3"]
+
+[node name="Aurora" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Sunrise" type="Marker3D" parent="."]
+position = Vector3(0, 1.8, 8)
+script = ExtResource("2")
+entrance_id = "sunrise"
+label = "晨光桥"
+
+[node name="Grove" type="Marker3D" parent="."]
+position = Vector3(4, 1.8, 5)
+rotation = Vector3(0, 0.48, 0)
+script = ExtResource("2")
+entrance_id = "grove"
+label = "花树下"
+
+[node name="Ferry" type="Marker3D" parent="."]
+position = Vector3(0, 1.8, -3)
+script = ExtResource("3")
+exit_id = "ferry"
+label = "渡口"
+target_world = "fogharbor"
+target_entrance = "dock"

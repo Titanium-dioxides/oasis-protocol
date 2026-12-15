@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/atlas.css">
+<title>ATLAS · 绿洲管理台</title>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" width="36" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 2 37 32 20 25 3 32Z M20 2V25 M9 21L20 16 31 21M11 32L20 37 29 32"/></svg><b>ATLAS</b><span>OASIS / 管理台</span></div>
+<nav><button data-page="map">世界总览</button><button data-page="event">事件中心</button><button data-page="note">长期记忆</button><button data-page="audit">操作审计</button></nav>
+<div class="connection"><i></i><span id="conn">连接中</span></div>
+</header>
+<main>
+<div class="top"><div><small>OASIS NETWORK　 /　 01</small><h1 id="heading">世界总览</h1></div><div class="actions"><span id="stamp"></span><button id="scan" class="solid">↻　立即巡检</button></div></div>
+<p id="warning" hidden role="alert"></p>
+<div id="metrics"></div>
+<div class="grid">
+<div class="workspace">
+<section id="chart">
+<div class="bar"><h2>世界关系图</h2><div id="switch"><button data-mode="graph" class="selected">拓扑</button><button data-mode="list">列表</button></div></div>
+<div id="graph"></div>
+<div id="worldList" hidden></div>
+<div class="legend"><span>━　剧情路线</span><span>┄　跨引擎星门</span><span>点击世界查看详情</span></div>
+</section>
+<section id="log"><div class="bar"><h2 id="logTitle">最近动态</h2><button id="more">全部事件 →</button></div>
+<div class="filters" hidden><input id="query" type="search" aria-label="搜索记录" placeholder="搜索记录内容"><select id="filter" aria-label="筛选世界"></select><button id="search">查询</button></div>
+<div id="records"></div><button id="older" hidden>查看更多</button></section>
+</div>
+<section class="agent">
+<div class="bar"><div class="agentTitle"><div class="orb"><div></div></div><div><h2>ATLAS</h2><span id="mode">管理助手</span></div></div><button id="clear" title="清空本次会话">新会话</button></div>
+<div id="thread" aria-live="polite"></div>
+<div id="quick"><button>全面巡检</button><button>值班简报</button><button>最近的事件</button></div>
+<form id="ask"><textarea id="question" maxlength="300" rows="2" aria-label="向 ATLAS 提问" placeholder="询问世界状态，或输入「记住…」"></textarea><button class="solid" id="send" title="发送" aria-label="发送">↑</button></form>
+<div class="caption">入场变更需要管理员确认</div>
+</section>
+</div>
+<footer>ATLAS　 v1.5.0 <span>LOCAL CONSOLE　 /　 OASIS</span></footer>
+</main>
+<dialog id="panel"><button id="close" aria-label="关闭">×</button><div id="content"></div></dialog>
+<div id="toast" hidden role="status"></div>
+<script type="module" src="/atlas.js"></script>
+</body></html>

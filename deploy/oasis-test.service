@@ -1,0 +1,29 @@
+[Unit]
+Description=OASIS 1.5.1 local test worlds
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=oasis-test
+StateDirectoryMode=0700
+WorkingDirectory=/opt/oasis-test
+Environment=OASIS_DATA=/var/lib/oasis-test
+Environment=OASIS_PORT=4173
+Environment=OASIS_ENGINE_PROJECT=/opt/oasis-test/engine/demo
+ExecStart=/opt/oasis-test/bin/node /opt/oasis-test/src/launch.js
+Restart=on-failure
+RestartSec=4
+KillMode=mixed
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

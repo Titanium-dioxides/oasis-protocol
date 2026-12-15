@@ -1,0 +1,175 @@
+{
+  "protocol": "oasis/1.0.0",
+  "world": "starport",
+  "credits": [
+    {
+      "id": "soundings",
+      "name": "听潮工作室 · SDK 示例",
+      "contribution": "折纸飞船、守帆人和星图"
+    },
+    {
+      "id": "line",
+      "name": "绿洲 · 失物线",
+      "contribution": "旅人和潮汐车票的跨站约定"
+    }
+  ],
+  "usage": {
+    "allowed": [
+      "local-preview",
+      "local-test",
+      "local-dialogue",
+      "local-travel",
+      "public-playtest"
+    ],
+    "requires_review": [
+      "commercial",
+      "publication",
+      "training",
+      "voice-cloning"
+    ],
+    "unlisted": "requires_review"
+  },
+  "entries": [
+    {
+      "id": "port",
+      "version": 1,
+      "kind": "place",
+      "name": "星帆台",
+      "anchors": [
+        "逆行的星环",
+        "一艘纸折的帆船"
+      ],
+      "by": "soundings"
+    },
+    {
+      "id": "sailor",
+      "version": 1,
+      "kind": "character",
+      "name": "迟星",
+      "anchors": [
+        "收集迷途星光的领航员"
+      ],
+      "by": "soundings"
+    },
+    {
+      "id": "traveler",
+      "version": 1,
+      "kind": "character",
+      "name": "旅人",
+      "by": "line"
+    },
+    {
+      "id": "ticket",
+      "version": 1,
+      "kind": "prop",
+      "name": "潮汐车票",
+      "anchors": [
+        "云汀站的印章"
+      ],
+      "by": "line"
+    }
+  ],
+  "snapshot": {
+    "id": "origin@0",
+    "work": "把夜空折成一艘船",
+    "by": "soundings",
+    "refs": [
+      "port@1",
+      "sailor@1",
+      "traveler@1",
+      "ticket@1"
+    ],
+    "state": {
+      "phase": "closed"
+    }
+  },
+  "rules": {
+    "id": "starlight@1",
+    "by": "soundings",
+    "actions": {
+      "arrive": {
+        "actor": "traveler",
+        "when": {
+          "phase": "closed"
+        },
+        "set": {
+          "phase": "waiting"
+        }
+      },
+      "fold": {
+        "actor": "traveler",
+        "when": {
+          "phase": "waiting"
+        },
+        "set": {
+          "phase": "ready"
+        }
+      },
+      "east": {
+        "actor": "traveler",
+        "when": {
+          "phase": "ready"
+        },
+        "set": {
+          "phase": "dawn"
+        }
+      },
+      "west": {
+        "actor": "traveler",
+        "when": {
+          "phase": "ready"
+        },
+        "set": {
+          "phase": "orbit"
+        }
+      }
+    }
+  },
+  "capabilities": [
+    {
+      "id": "listen@1",
+      "by": "soundings",
+      "provides": "character.dialogue/1",
+      "reads": [
+        "phase"
+      ],
+      "writes": [],
+      "timeout_ms": 3500,
+      "fallback": {
+        "line": "把车票沿星痕对折，它就是船帆。",
+        "emotion": "quiet"
+      }
+    }
+  ],
+  "branches": [
+    {
+      "id": "main",
+      "from": "origin@0",
+      "events": []
+    }
+  ],
+  "editors": [
+    "soundings"
+  ],
+  "films": [
+    {
+      "id": "opening",
+      "at": "main@0",
+      "by": "soundings",
+      "shot": "两道金色星环交叠，一艘小船在风里等候。",
+      "status": "draft"
+    }
+  ],
+  "portals": {
+    "exits": [],
+    "arrivals": [
+      {
+        "branch": "main",
+        "remote": "skypier",
+        "action": "arrive",
+        "subject": "traveler@1",
+        "souvenir": "ticket@1"
+      }
+    ]
+  }
+}

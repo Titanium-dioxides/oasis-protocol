@@ -1,0 +1,219 @@
+{
+  "protocol": "oasis/1.0.0",
+  "world": "fogharbor",
+  "credits": [
+    {
+      "id": "a",
+      "name": "甲 · 示例导演",
+      "contribution": "车站、阿澄、到站通知"
+    },
+    {
+      "id": "b",
+      "name": "乙 · 示例游戏作者",
+      "contribution": "钥匙交互规则"
+    },
+    {
+      "id": "c",
+      "name": "丙 · 示例模型作者",
+      "contribution": "值班员表演"
+    }
+  ],
+  "usage": {
+    "allowed": [
+      "local-preview",
+      "local-test",
+      "local-travel",
+      "local-dialogue"
+    ],
+    "requires_review": [
+      "publication",
+      "commercial",
+      "training",
+      "voice-cloning"
+    ],
+    "unlisted": "requires_review"
+  },
+  "entries": [
+    {
+      "id": "station",
+      "version": 1,
+      "kind": "place",
+      "name": "雾港站",
+      "anchors": [
+        "蓝色信号灯",
+        "木质售票窗"
+      ],
+      "by": "a"
+    },
+    {
+      "id": "clerk",
+      "version": 1,
+      "kind": "character",
+      "name": "阿澄",
+      "anchors": [
+        "左袖有白色补丁",
+        "从不许诺列车准点"
+      ],
+      "by": "a"
+    },
+    {
+      "id": "key",
+      "version": 1,
+      "kind": "prop",
+      "name": "铜钥匙",
+      "anchors": [
+        "匙柄刻着潮汐纹"
+      ],
+      "by": "a"
+    },
+    {
+      "id": "traveler",
+      "version": 1,
+      "kind": "character",
+      "name": "旅人",
+      "by": "a"
+    },
+    {
+      "id": "ticket",
+      "version": 1,
+      "kind": "prop",
+      "name": "潮汐车票",
+      "anchors": [
+        "蓝色波纹",
+        "雾港站的铜印"
+      ],
+      "by": "a"
+    }
+  ],
+  "snapshot": {
+    "id": "common@0",
+    "work": "到站通知",
+    "by": "a",
+    "refs": [
+      "station@1",
+      "clerk@1",
+      "key@1",
+      "traveler@1",
+      "ticket@1"
+    ],
+    "state": {
+      "service": "closed",
+      "signal": "off",
+      "key_owner": "traveler",
+      "choice": "pending",
+      "train": "absent",
+      "present": true
+    }
+  },
+  "rules": {
+    "id": "key-choice@1",
+    "by": "b",
+    "actions": {
+      "return_key": {
+        "actor": "traveler",
+        "when": {
+          "key_owner": "traveler",
+          "choice": "pending",
+          "service": "closed"
+        },
+        "set": {
+          "key_owner": "clerk",
+          "service": "open",
+          "signal": "blue",
+          "choice": "returned"
+        }
+      },
+      "keep_key": {
+        "actor": "traveler",
+        "when": {
+          "key_owner": "traveler",
+          "choice": "pending",
+          "service": "closed"
+        },
+        "set": {
+          "choice": "kept"
+        }
+      },
+      "approach": {
+        "actor": "clerk",
+        "when": {
+          "train": "absent",
+          "service": "open"
+        },
+        "set": {
+          "train": "approaching"
+        }
+      },
+      "dock": {
+        "actor": "clerk",
+        "when": {
+          "train": "approaching"
+        },
+        "set": {
+          "train": "docked"
+        }
+      },
+      "board": {
+        "actor": "traveler",
+        "when": {
+          "train": "docked",
+          "present": true
+        },
+        "set": {
+          "train": "departed",
+          "present": false
+        }
+      }
+    }
+  },
+  "capabilities": [
+    {
+      "id": "performance@1",
+      "by": "c",
+      "provides": "character.dialogue/1",
+      "reads": [
+        "service",
+        "signal",
+        "key_owner",
+        "train"
+      ],
+      "writes": [],
+      "timeout_ms": 3500,
+      "fallback": {
+        "line": "等一等，听。",
+        "emotion": "quiet"
+      }
+    }
+  ],
+  "branches": [
+    {
+      "id": "main",
+      "from": "common@0",
+      "events": []
+    }
+  ],
+  "editors": [
+    "a"
+  ],
+  "films": [
+    {
+      "id": "opening",
+      "at": "main@0",
+      "by": "a",
+      "shot": "凌晨，旅人站在雾港站熄灭的信号灯下。",
+      "status": "draft"
+    }
+  ],
+  "portals": {
+    "exits": [
+      {
+        "branch": "main",
+        "remote": "skypier",
+        "action": "board",
+        "subject": "traveler@1",
+        "souvenir": "ticket@1"
+      }
+    ],
+    "arrivals": []
+  }
+}

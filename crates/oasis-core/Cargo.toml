@@ -1,0 +1,14 @@
+[package]
+name = "oasis-core"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+description = "Headless ECS simulation and checkpointed OASIS world replay"
+
+[dependencies]
+bevy_ecs = { version = "=0.18.1", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+jsonschema = { version = "0.33", default-features = false }

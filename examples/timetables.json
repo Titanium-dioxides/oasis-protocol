@@ -1,0 +1,13 @@
+{
+  "fogharbor": {
+    "choices": ["return_key", "keep_key"],
+    "after": {
+      "return_key": { "action": "approach", "delay_ms": 700 },
+      "approach": { "action": "dock", "delay_ms": 3200 }
+    }
+  },
+  "skypier": {
+    "choices": [],
+    "after": { "arrive": { "action": "light", "delay_ms": 1400 } }
+  }
+}
