@@ -68,7 +68,7 @@ export function createRoom(spec,{capacity=16,budget=16,cost=1,now=Date.now,ttl=3
   const slots=Math.min(capacity,Math.floor(budget/cost));
   const {blocks,doors,spawn,theme}=spec;
   const map={width:13,depth:13,height:9,level:theme,blocks,
-    doors:doors.map(({id,title,label,x})=>({id,title,label,x,z:-13}))};
+    doors:doors.map(({id,title,label,x,to})=>({id,title,label,x,to,z:-13}))};
   const sceneId=info.manifest.revision;
   const region={key:'0',bounded:true,x:0,z:0,w:26,d:26,h:9,blocks,doors:map.doors};
   const members=new Map();

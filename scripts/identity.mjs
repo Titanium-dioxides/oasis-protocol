@@ -56,7 +56,7 @@ try{
   await save();
   await visit('afterglow');
   await page.click('#menu');
-  assert.match(await page.innerText('#guide'),/oasis\/tide-glass/);
+  assert.match(await page.innerText('#guide'),/潮汐琉璃/);
   await page.click('#resume');
   await page.reload();await ready();await open();
   assert.equal(await page.getAttribute('#passport-id','title'),firstId);

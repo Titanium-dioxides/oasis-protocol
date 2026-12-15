@@ -1,24 +1,56 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATLAS · 世界实例</title><link rel="icon" href="data:,">
-<style>
-*{box-sizing:border-box}
-body{margin:0;color:#f3f2e8;background:#101c20;font:15px/1.65 system-ui,sans-serif}
-main{max-width:1060px;margin:auto;padding:6vh 5vw}
-header,article>div{display:flex;align-items:center;justify-content:space-between;gap:1em}
-header{border-bottom:1px solid #385054;padding-bottom:1.2em}
-a,small{color:#88d8c4;letter-spacing:.09em}a{text-decoration:none}
-h1{font-weight:550;font-size:clamp(27px,4vw,43px);margin:1.1em 0 .1em}
-p,span{color:#b2c6c7}p{margin:.35em 0}
-section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:1rem;margin:2em 0}
-article{background:#192b30;border:1px solid #385054;padding:1.35em;border-radius:12px}
-h2{font-weight:550;font-size:1.23rem}b{color:#90e6c6}b.down{color:#f2b493}
-progress{width:100%;accent-color:#75d7b8;height:10px;margin:1.3em 0 .5em}
-li{border-bottom:1px solid #2c4449;padding:.6em 0;list-style:none;font-variant-numeric:tabular-nums}
-ul{padding:0}code{color:#d3dfdf}
-</style></head>
-<body><main><header><small>OASIS　 /　 ATLAS　 1.9</small><a href="/">进入世界 ↗</a></header>
-<h1>世界实例</h1><p id="summary" role="status">正在读取调度状态…</p><section id="instances"></section>
-<h2>近期调度记录</h2><ul id="events"></ul>
-<p>可用席位受人数和算力配额共同限制。配额为配置单位，每两秒刷新一次。</p></main>
+<title>ATLAS · 绿洲运营台</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/runtime.css"></head>
+<body>
+<aside>
+  <div class="logo"><svg viewBox="0 0 38 38"><path d="M4 33V16a15 15 0 0 1 30 0v17M10 33V16a9 9 0 0 1 18 0v17M16 33V16a3 3 0 0 1 6 0v17M1 33h36"/></svg>ATLAS</div>
+  <nav aria-label="运营导航">
+    <a href="#overview"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg>运行概览</a>
+    <a href="#fleet"><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>世界实例</a>
+    <a href="#news" class="private"><svg viewBox="0 0 24 24"><path d="M3 9h6l11-5v16L9 15H3ZM6 15l2 6h4l-2-6M9 9v6"/></svg>公告管理</a>
+    <a href="#inbox" class="private"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H10l-6 4ZM8 9h8M8 13h5"/></svg>玩家反馈 <b id="count" hidden></b></a>
+    <a href="#log"><svg viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1 0 8M4 3v5h5M12 7v5l3 2"/></svg>事件记录</a>
+  </nav>
+  <div class="local"><span id="mode">只读看板</span><br>OASIS　1.9.1</div>
+</aside>
+<main>
+  <header><div><small>OASIS　 /　 ATLAS</small><h1 id="heading">运行概览</h1></div>
+    <div class="live"><span id="sync" role="status">连接中</span><button title="立即刷新" id="reload" aria-label="立即刷新"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button><a id="game" href="/">进入世界 ↗</a></div>
+  </header>
+  <div id="warning" role="alert" hidden></div>
+  <div data-show="overview">
+    <div id="numbers"></div>
+    <div class="split private">
+      <section><div class="title"><h2>访问趋势</h2><span>近 24 个整点时段</span></div>
+        <div id="chart"></div><div id="hours"></div><div class="legend">进入次数 <strong id="entries"></strong>　 <i></i> 穿越次数 <strong id="crossings"></strong></div>
+      </section>
+      <section><div class="title"><h2>值班提醒</h2><span id="alerts"></span></div><div id="tasks"></div></section>
+    </div>
+    <p id="summary"></p><div id="current" hidden></div>
+  </div>
+  <section data-show="overview fleet"><div class="title"><h2>世界实例</h2><div id="filters"><label>筛选 <select id="filter"><option value="all">全部状态</option><option value="open">接收入场</option><option value="paused">暂停入场</option><option value="full">满员</option><option value="offline">离线</option></select></label></div></div>
+    <div class="row headings"><span>名称 / 编号</span><span>运行状态</span><span>人数 / 可用上限</span><span>算力配额</span><span>探测耗时</span><span class="private">入场管理</span></div>
+    <div id="instances"></div><p class="fine">席位由人数上限和算力配额共同决定。配额是配置单位，探测耗时由调度端测得。</p>
+  </section>
+  <section data-show="news" hidden><h2>当前公告</h2>
+    <div id="bulletin"></div><button id="withdraw" hidden>撤下公告</button>
+    <form id="publish"><h2>发布至所有世界</h2>
+      <textarea maxlength="96" rows="4" required aria-label="公告内容" placeholder="写下希望玩家看到的信息，最多 96 字"></textarea>
+      <div class="title"><label>展示时长　<select id="duration"><option value="15">15 分钟</option><option value="60" selected>1 小时</option><option value="240">4 小时</option><option value="1440">24 小时</option></select></label>
+      <button class="cta" type="submit">预览并发布</button></div>
+    </form>
+  </section>
+  <section data-show="inbox" hidden>
+    <div class="title"><h2>玩家反馈</h2><select id="ticketFilter" aria-label="反馈状态"><option value="open">待处理</option><option value="closed">已处理</option></select></div>
+    <div id="tickets"></div><p class="fine">每种状态展示最近 100 条。处理后保留 30 天。</p>
+  </section>
+  <section data-show="log" hidden class="private"><h2>运营操作记录</h2><ul id="actions"></ul></section>
+  <section data-show="overview log"><div class="title"><h2>调度事件</h2><span>本次运行</span></div><ul id="events"></ul></section>
+</main>
+<dialog id="confirm">
+  <h2 id="reason"></h2><p id="detail"></p>
+  <div id="limit"><label>暂停时长　<select id="minutes"><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">60 分钟</option></select></label></div>
+  <div class="buttons"><button id="cancel">取消</button><button id="commit" class="cta">确认</button></div>
+</dialog>
+<div id="toast" hidden role="status"></div>
 <script type="module" src="/runtime-status.js"></script></body></html>

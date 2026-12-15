@@ -3,6 +3,7 @@ import {negotiate,validate} from '../sdk/interop.js';
 import {address,checkKey} from '../sdk/registry.js';
 import {RUNTIME,localDevice,token,validAssets,validId} from '../src/runtime-world.js';
 import {openPlayers,PLAYER} from '../src/player.js';
+import {openOperations} from './operations.js';
 import {protocol} from '../client/spatial.js';
 import {ENGINE_VIEW} from '../src/engine-view.js';
 
@@ -25,6 +26,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
 
   const worlds=[...new Set(peers.map(p=>p.world))];
   const players=openPlayers({dir,keys,worlds,grants,rewards,now});
+  const operations=openOperations(dir,now);
   async function refresh(p){
     if(p.scanning)return p.scanning;
     p.scanning=(async()=>{
@@ -49,10 +51,11 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
   }
   const scan=()=>Promise.all(pool.map(refresh));
   function report(){
-    return {format:RUNTIME,identity:PLAYER,...meter,events:events.slice(),instances:pool.map(p=>{
+    return {format:RUNTIME,notice:operations.bulletin(),identity:PLAYER,...meter,events:events.slice(),instances:pool.map(p=>{
       const {node,world}=p.peer;
       const online=Boolean(p.info&&p.info.expires>Date.now());
-      return {node,world,online,pending:p.pending,...(online?{ms:p.ms,...p.info.load,title:p.info.room.title,
+      const {revision,until}=operations.status(node);
+      return {node,world,online,pending:p.pending,revision,pausedUntil:until,...(online?{ms:p.ms,...p.info.load,title:p.info.room.title,
         engines:p.info.room.manifest.clients.map(c=>c.engine),exits:p.info.room.manifest.exits}: {})};
     })};
   }
@@ -74,7 +77,9 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     const {regions,sceneId,level,frame,world,title,near,hint,self,peers}=s.view;
     return {version:protocol,sdk:ENGINE_VIEW,seed:0,sceneId,level,frame,world,title,near,hint,self,peers,
       seq:s.seq,traveller:s.traveller,assets:s.assets,instance:s.instance.peer.node,identified:Boolean(s.player),
-      engine:s.choice.engine,basis:s.choice.basis,...(known===sceneId?{}:{regions})};
+      engine:s.choice.engine,basis:s.choice.basis,
+      ...(!known&&s.player&&!s.delegated?{collection:s.player.receipts.map(r=>r.award.asset)}:{}),
+      ...(known===sceneId?{}:{regions})};
   }
   async function assign(s,world,device){
     const group=pool.filter(p=>p.peer.world===world);
@@ -84,6 +89,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     let online=false,compatible=false,full=false;
     for(const p of group){
       if(!p.info)continue;
+      if(operations.status(p.peer.node).until)continue;
       online=true;
       let choice;
       try{choice=negotiate(p.info.room.manifest,device,'entry');}catch{continue;}
@@ -95,7 +101,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     }
     candidates.sort((a,b)=>a.score-b.score||a.cost-b.cost||a.instance.peer.node.localeCompare(b.instance.peer.node));
     for(const {instance:p,choice} of candidates){
-      if(!p.info)continue;
+      if(!p.info||operations.status(p.peer.node).until)continue;
       const {active,slots}=p.info.load;
       if(active+p.pending>=slots){full=true;continue;}
       const visit=token(),traveller=s.player?token():s.traveller;
@@ -104,6 +110,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
       p.pending++;
       try{
         const view=await rpc(p,'join',{visit,traveller,appearance,assets,entrance:choice.entrance});
+        check(!operations.status(p.peer.node).until,'DRAINING');
         check(view.traveller===traveller&&JSON.stringify(view.assets)===JSON.stringify(assets)&&
           view.world===world&&view.sceneId===p.peer.release&&view.regions?.length===1&&view.frame,'BAD_ADMISSION');
         return {...place,choice,view,assets,device,wire:0};
@@ -144,19 +151,19 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
       s.delegated=true;
       claimed.set(oldSession,now()+30000);
       sessions.delete(oldSession);s.session=token();s.seq=0;sessions.set(s.session,s);
-      meter.handovers++;
+      meter.handovers++;operations.count('handovers');
     }
-    meter.transfers++;event('transfer',s.instance.peer.node);
+    meter.transfers++;operations.count('crossings');event('transfer',s.instance.peer.node);
     await release(prior);
     return {...visible(s),...(redeem?{session:s.session}:{})};
   }
-  async function handle(q){
+  async function dispatch(q){
     check(q?.version===protocol&&(q.sdk===undefined||q.sdk===ENGINE_VIEW),'ENGINE_VERSION');
     const {op}=q;
     if(op==='enter'){
       const s={traveller:token(),session:token(),seq:0};
       Object.assign(s,await assign(s,start,deviceOf(q)),{last:now()});
-      sessions.set(s.session,s);meter.arrivals++;
+      sessions.set(s.session,s);meter.arrivals++;operations.count('entries');
       return {...visible(s),session:s.session};
     }
     if(op==='watch'){
@@ -170,6 +177,7 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     check(!s.busy,'BUSY');
     s.busy=true;
     try{
+      if(op==='feedback')return operations.feedback(s,q);
       if(op==='challenge'){
         check(!s.delegated,'IDENTITY_OWNER');
         return {...players.challenge(s.session),destinations:worlds.map(world=>{
@@ -227,7 +235,20 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
       return {code:s.code,expires,world:edge.to,engine:q.targetEngine};
     }finally{s.busy=false;}
   }
+  async function handle(q){
+    try{return await dispatch(q);}
+    catch(error){
+      if(['enter','use','redeem'].includes(q?.op)&&['SPACE_FULL','WORLD_OFFLINE','NO_CLIENT','NO_ROUTE'].includes(error.message))
+        operations.count('blocked');
+      throw error;
+    }
+  }
+  function manage(q){
+    if(q.op!=='status')operations.command(q,report().instances);
+    return {...report(),ops:operations.view()};
+  }
   function sweep(){
+    operations.sweep();
     players.sweep();
     for(const [id,end] of claimed)if(end<=now())claimed.delete(id);
     for(const [code,t] of tickets)if(t.expires<=now())tickets.delete(code);
@@ -244,9 +265,9 @@ export function director({keys,peers,start,grants=[],rewards=[],dir,now=Date.now
     }
     if(!writing)players.trim(active);
   }
-  return {handle,report,scan,sweep,async close(){
+  return {handle,report,manage,scan,sweep,async close(){
     const remaining=[...sessions.values()];sessions.clear();tickets.clear();
     await Promise.all(remaining.map(release));
-    players.close();
+    players.close();operations.close();
   }};
 }

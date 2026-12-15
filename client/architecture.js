@@ -13,7 +13,7 @@ void main(){
 }`;
 const fragmentShader=`
 uniform mat4 modelMatrix;
-uniform float t,h,level,variant;
+uniform float t,h,level,variant,archive;
 varying vec3 P,N,C;
 varying float K;
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -54,6 +54,17 @@ void main(){
       c*=.67+.15*strip+.22*light*strip+.04*grain;
       if(wall)c*=(.72+.28*ao)*(.92-.1*abs(N.x));
       if(K<2.5)c*=1.-.22*grid(uv*(level>1.5?4.:.57),.006);
+      if(archive>.5){
+        float sun=light*strip;
+        c*=mix(vec3(.88,.92,1.),vec3(1.3,1.14,.86),sun);
+        c+=vec3(.22,.105,.028)*strip*(.2+.8*light);
+        if(floorTile){
+          vec3 r=reflect(normalize(P-cameraPosition),vec3(0,1,0));
+          vec2 sky=P.xz+r.xz*(h/max(.12,r.y));
+          float glow=(1.-smoothstep(4.,5.,abs(sky.x)))*(1.-.65*grid(sky*.5,.035));
+          c+=vec3(.17,.13,.083)*glow;
+        }
+      }
       if(level>1.5){
         if(wall)c+=vec3(.05,.13,.12)*exp(-P.y*.6)*(.5+.5*sin(uv.x*6.+sin(uv.y*4.+t)+t));
         if(floorTile){
@@ -86,9 +97,9 @@ void main(){
 
 export function build(map,seed){
   const {width:w,depth:d,height:h,level}=map;
-  const hall=level!==0,bath=level===2,scene=new T.Scene();
+  const hall=level!==0,bath=level===2,archive=map.title==='余晖档案馆',scene=new T.Scene();
   const colors=['#dfcd8a','#e9d69b','#d6c696','#e5d29e','#d4c990'];
-  const wall=bath?'#f0faf3':hall?'#afafa3':colors[seed%colors.length];
+  const wall=bath?'#f0faf3':archive?'#cebfa5':hall?'#afafa3':colors[seed%colors.length];
   const trim=bath?'#4a989a':hall?'#363f3e':'#756240';
   scene.background=new T.Color(wall);
   const cube=new T.BoxGeometry().toNonIndexed(),p=[],n=[],c=[],kind=[];
@@ -171,6 +182,26 @@ export function build(map,seed){
         for(let j=-12;j<=12;j++)box(s*7,4.9,j,.06,1,.06,trim);
       }
     }
+    if(archive){
+      // Recessed shelves stay inside the wall collision margin.
+      for(const s of [-1,1]){
+        for(let j=0;j<3;j++){
+          const x=s*(3.35+3.65*j);
+          box(x,1.96,-d+.035,3.48,3.9,.065,'#282f2d');
+          for(let k=0;k<=6;k++)box(x,.18+k*.59,-d+.105,3.5,.08,.15,'#694b32');
+          for(let k=0;k<6;k++)for(let i=0;i<20;i++){
+            const n=(i*11+k*3+j*23)%29;
+            const y=.31+n*.006;
+            box(x+(i-9.5)*.164,.22+k*.59+y/2,-d+.096,.146,y,.102,
+              ['#986c48','#5f5f4e','#ab926e','#766050','#90633d','#565348','#846d5e'][n%7]);
+          }
+          box(x,3.95,-d+.145,3.52,.075,.2,'#ffdf95',5);
+          for(const side of [-1,1])box(x+side*1.7,2,-d+.12,.09,3.95,.19,'#755038');
+        }
+        box(s*1.21,1.42,-d+.09,.045,2.85,.07,'#fac47d',5);
+        for(let i=0;i<6;i++)box(s*1.65,.014,-10.7+i*3.15,.035,.018,2.8,'#dac090');
+      }
+    }
     label(map.title??(bath?'02    /    B A T H S':'01    /    C O N C O U R S E'),0,5,-d+.1,8.5,1.74,trim,'#f5f0d9');
   }
   for(const door of map.doors){
@@ -189,7 +220,7 @@ export function build(map,seed){
   const geo=new T.BufferGeometry();
   for(const [key,values,size] of [['position',p,3],['normal',n,3],['tint',c,3],['kind',kind,1]])
     geo.setAttribute(key,new T.Float32BufferAttribute(values,size));
-  const uniforms={t:{value:0},h:{value:h},level:{value:level},variant:{value:seed%31}};
+  const uniforms={t:{value:0},h:{value:h},level:{value:level},variant:{value:seed%31},archive:{value:archive?1:0}};
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms});
   scene.add(new T.Mesh(geo,mat));
   return {scene,animate(time){uniforms.t.value=time;},dispose(){

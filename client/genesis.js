@@ -19,14 +19,12 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.85?84:70;camera.updateProjectionMatrix();
 }
-let identity,identityBusy=false;
-const stop=bindMovement($('joystick'),()=>!!session&&!change&&!panel.open&&!identity?.open(),(x,z)=>{movement=[x,z];lastSync=-Infinity;});
+let identity,explore,identityBusy=false;
+const stop=bindMovement($('joystick'),()=>!!session&&!change&&!panel.open&&!identity?.open(),(x,z)=>{if(x||z)explore?.cancel();movement=[x,z];lastSync=-Infinity;});
 if(document.body.dataset.runtime){
   const {passport}=await import('./identity.js');
-  identity=passport({stop,notice:note,apply(data){
-    receive(data);
-    $('guide').textContent='在门前按 E 穿越。已携带 '+(data.assets.join('、')||'0 件物品')+'。';
-  },async request(op,extra={}){
+  const {explorer}=await import('./explore.js');
+  async function request(op,extra={}){
     if(!session||change||identityBusy)throw Error('BUSY');
     identityBusy=true;
     try{
@@ -37,9 +35,14 @@ if(document.body.dataset.runtime){
       if(!r.ok)throw Error(data.error);
       return data;
     }finally{identityBusy=false;}
-  }});
+  }
+  identity=passport({stop,notice:note,request,apply:receive});
+  explore=explorer({stop,turn:angle=>{yaw=angle;pitch=0;},position:()=>({self,yaw}),request,note});
+  $('identity-button').addEventListener('click',()=>explore.cancel());
 }
 function direction(){
+  const guided=explore?.steer();
+  if(guided)return guided;
   const [x,z]=movement;
   return [x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];
 }
@@ -87,7 +90,7 @@ function receive(data){
     ][data.level];
     $('assist').textContent=data.level===1?'返回初始空间':'前往交汇层';
     if(data.world){
-      canvas.dataset.world=data.world;
+      canvas.dataset.world=data.world;canvas.dataset.instance=data.instance;
       $('place').textContent=data.title;
       $('english').textContent=data.world.toUpperCase();
       $('tag').textContent='ATLAS   /   '+data.instance;
@@ -112,6 +115,7 @@ function receive(data){
     correction=[data.self.x-self.x,data.self.z-self.z];
   }
   state=data;
+  explore?.update(data,map,switched);
   if(data.peers.some(p=>!others.has(p.id))||data.peers.length!==others.size){
     clearPeers();
     for(const p of data.peers){
@@ -143,6 +147,7 @@ async function sync(op,extra={}){
     if(state?.frame===data.frame&&state.seed===data.seed)walk(map,data.self,x,z,(performance.now()-sent)/2000);
     receive(data);
   }catch(err){
+    explore?.cancel();
     if(err.message==='SPACE_EXPIRED'){
       session=null;stop();
       if(identity){identity.reset();$('identity-button').disabled=true;$('passport').close();}
@@ -150,7 +155,7 @@ async function sync(op,extra={}){
     else if(err.message==='TOO_FAR')note('再靠近门一点');
     else if(err.message==='WORLD_OFFLINE')note('世界暂时离线，稍后再试');
     else if(err.message==='SPACE_FULL')note('空间暂时已满，请稍后再试');
-    else{note('空间连接中断，正在重新连接…');console.warn(err);}
+    else{explore?.disconnect();note('空间连接中断，正在重新连接…');console.warn(err);}
   }finally{pending=false;}
   if(entered&&identity){
     await identity.resume();
@@ -158,9 +163,9 @@ async function sync(op,extra={}){
   }
 }
 async function cross(assist=false){
-  if(change||identityBusy||!session||!assist&&!door)return;
+  if(change||identityBusy||!session||!assist&&(!door||$('action').disabled))return;
   const id=door?.id;
-  change=true;stop();panel.close();document.body.classList.add('changing');
+  explore?.cancel();change=true;stop();panel.close();document.body.classList.add('changing');
   while(pending)await new Promise(resolve=>setTimeout(resolve,30));
   await new Promise(resolve=>setTimeout(resolve,210));
   if(session)await sync(assist?'assist':'use',{door:id});
@@ -168,7 +173,7 @@ async function cross(assist=false){
 }
 function frame(time){
   const dt=Math.min(.1,(time-prev)/1000);prev=time;
-  if(!pending&&!change&&time-lastSync>(session?(movement.some(Boolean)||others.size?145:490):1400)){
+  if(!pending&&!change&&time-lastSync>(session?(movement.some(Boolean)||explore?.walking()||others.size?125:490):1400)){
     if(session)sync('step');else sync('enter',{level:state?.level===1||location.hash==='#concourse'?1:0});
   }
   if(!room)return;
@@ -199,12 +204,13 @@ function frame(time){
     if(door)$('action').textContent='E　进入 '+door.title+'  ↗';
   }
   canvas.dataset.position=self.x.toFixed(2)+','+self.z.toFixed(2);
+  explore?.tick(time);
   room.animate(time*.001);
   renderer.render(room.scene,camera);
 }
 canvas.onpointerdown=e=>{
   if(drag||e.button!==0)return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+  explore?.cancel();drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
@@ -216,7 +222,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
 $('action').onclick=()=>cross();
 if($('handover'))$('handover').onclick=async()=>{
-  if(!door||change||!session)return;
+  if(!door||change||!session||$('action').disabled)return;
   change=true;stop();
   const source=session;
   const request=async input=>{
@@ -255,7 +261,7 @@ if($('handover'))$('handover').onclick=async()=>{
   }catch{guide.textContent='暂时不能交接，请确认已站在门前。';}
   finally{if(!finished){change=false;$('handover').hidden=!door;}}
 };
-$('menu').onclick=()=>{stop();panel.showModal();};
+$('menu').onclick=()=>{if(explore)return explore.show('routes');stop();panel.showModal();};
 $('resume').onclick=()=>panel.close();
 $('reset').onclick=()=>{yaw=pitch=0;panel.close();};
 $('assist').onclick=()=>cross(true);
@@ -268,6 +274,7 @@ $('expand').hidden=!document.fullscreenEnabled;
 $('expand').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();};
 window.addEventListener('keydown',e=>{
   if(e.repeat||panel.open||identity?.open())return;
+  if(e.code==='KeyM'&&explore)explore.show('routes');
   if(e.code==='KeyE')cross();
   if(e.code==='Escape'&&!document.fullscreenElement)$('menu').click();
 });
@@ -281,4 +288,4 @@ try{
   resize();addEventListener('resize',resize);
   renderer.setAnimationLoop(frame);
   sync('enter',{level:location.hash==='#concourse'?1:0});
-}catch{note('需要开启 WebGL 2 才能进入三维空间。可在菜单中打开旧版旅程。',0);}
+}catch{note('需要开启 WebGL 2 才能进入三维空间。请启用浏览器硬件加速后重新加载。',0);}

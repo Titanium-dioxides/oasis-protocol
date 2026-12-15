@@ -15,7 +15,7 @@ if(options.some(v=>!['--verify','--headless','--concourse'].includes(v))||
   throw Error('Use --concourse or --verify [--headless]');
 const server=await launch(local('.oasis-native'),0);
 try{
-  console.log('OASIS Native 1.9.0   '+server.url);
+  console.log('OASIS Native 1.9.1   '+server.url);
   const args=['--path',local('engine/native')];
   if(options.includes('--headless'))args.push('--headless');
   args.push('--','--server='+server.url,...options.filter(o=>o!=='--headless'));
