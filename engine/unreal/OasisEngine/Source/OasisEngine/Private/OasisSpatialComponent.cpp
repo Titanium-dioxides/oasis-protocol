@@ -138,6 +138,8 @@ void UOasisSpatialComponent::ResetState()
     Capabilities.Reset(); bLow = bFast = bJump = bUnder = false; Pitch = 0;
     Session.Reset(); FrameId.Reset(); SceneId.Reset(); Queued.Reset(); Door.Reset();
     NearDoor.Reset(); Hint.Reset(); CreatorRoute.Reset(); Peers.Reset(); Regions.Reset();
+    NativeWorldId.Reset(); NativeEngine.Reset(); GuideLine.Reset(); WorldEvent.Reset();
+    bPortalOpen=false; NativeOrigin=GuidePosition=FVector::ZeroVector;
     WorldId.Reset(); WorldTitle.Reset(); InstanceId.Reset(); TravellerId.Reset(); PortableAssets.Reset();
     CurrentLevel = -1; Motion = FVector::ZeroVector; Facing = 0;
     Sequence = 0; PlayerPose = FOasisPose();
@@ -256,6 +258,24 @@ void UOasisSpatialComponent::Receive(int32 Code, const FString& Body)
     for (const auto& Item : *Others)
         if (!Pose(Item->AsObject(), NewPeers.AddDefaulted_GetRef())) { OnError.Broadcast(TEXT("INVALID_PEER")); return; }
 
+    const OasisWire::Object* Native;
+    NativeWorldId.Reset(); NativeEngine.Reset(); GuideLine.Reset(); WorldEvent.Reset();
+    bPortalOpen=false; NativeOrigin=GuidePosition=FVector::ZeroVector;
+    if (Root->TryGetObjectField(TEXT("native"), Native))
+    {
+        const OasisWire::Object *Origin, *Guide;
+        double Elevation;
+        if (!(*Native)->TryGetObjectField(TEXT("origin"), Origin) || !Point(*Origin,NativeOrigin)
+            || !(*Origin)->TryGetNumberField(TEXT("y"),Elevation)
+            || !(*Native)->TryGetObjectField(TEXT("guide"),Guide) || !Point(*Guide,GuidePosition)
+            || !(*Native)->TryGetBoolField(TEXT("open"),bPortalOpen))
+        { OnError.Broadcast(TEXT("INVALID_NATIVE_WORLD")); return; }
+        NativeOrigin.Z = Elevation*100.;
+        NativeWorldId = Str(*Native,TEXT("id"));
+        NativeEngine = Str(*Native,TEXT("engine"));
+        GuideLine = Str(*Guide,TEXT("line"));
+        WorldEvent = Str(*Native,TEXT("event"));
+    }
     const bool bChanged = Scene != SceneId;
     if (bChanged)
     {

@@ -1,0 +1,31 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"OASIS Native Map 0.1.0",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["format","engine","scene","sha256","anchor","floors","blocks"],
+  "properties":{
+    "format":{"const":"oasis-native-map/0.1.0"},
+    "engine":{"enum":["unity","unreal"]},
+    "scene":{"type":"string","minLength":1,"maxLength":120},
+    "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "anchor":{"type":"object","required":["x","y","z"],"properties":{
+      "x":{"$ref":"#/$defs/coord"},"y":{"$ref":"#/$defs/coord"},"z":{"$ref":"#/$defs/coord"}
+    }},
+    "floors":{"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"#/$defs/footprint"}},
+    "blocks":{"type":"array","maxItems":1024,"items":{
+      "allOf":[{"$ref":"#/$defs/footprint"},{"type":"object","required":["base","h","type"],"properties":{
+        "base":{"$ref":"#/$defs/coord"},"h":{"$ref":"#/$defs/size"},
+        "type":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,31}$","not":{"enum":["deck","void"]}}
+      }}]
+    }},
+    "report":{"type":"object"}
+  },
+  "$defs":{
+    "coord":{"type":"number","minimum":-2000,"maximum":2000},
+    "size":{"type":"number","exclusiveMinimum":0,"maximum":2000},
+    "footprint":{"type":"object","required":["x","z","w","d"],"properties":{
+      "x":{"$ref":"#/$defs/coord"},"z":{"$ref":"#/$defs/coord"},"w":{"$ref":"#/$defs/size"},"d":{"$ref":"#/$defs/size"}
+    }}
+  }
+}

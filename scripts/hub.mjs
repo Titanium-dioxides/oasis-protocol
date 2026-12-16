@@ -32,19 +32,41 @@ try{
   await shot('mobile');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.setViewportSize({width:1360,height:880});
-  await click('提交世界');
-  await shot('upload');
-  await page.getByText('使用星帆台模板').click();
+  const direct=await page.getByRole('button',{name:'用模板创作',exact:true}).count();
+  if(!live)assert(direct,'Template must be available directly on the home page');
+  if(direct){
+    await click('用模板创作');
+    await page.locator('[name=intro]').waitFor({state:'visible'});
+    assert.equal(await page.locator('#config select').count(),0);
+  }else{
+    await click('提交世界');
+    await page.getByText('使用星帆台模板').click();
+  }
   await page.locator('[name=id]').fill('seaglass');
   await page.locator('[name=title]').fill('海玻璃岛');
   await page.locator('[name=entry]').fill('前往海玻璃岛');
   await page.locator('[name=creator]').fill('浪花工作室');
-  await page.locator('[name=description]').fill('拾起一枚漂流的海玻璃。');
+  if(direct)await page.locator('[name=intro]').fill('我是迟星，欢迎来到海玻璃岛。');
+  else await page.locator('[name=description]').fill('拾起一枚漂流的海玻璃。');
   await shot('edit');
-  await click('校验下一步');
-  await see('确认入口申请');
+  await click(direct?'预览作品':'校验下一步');
+  await see(direct?'预览与保存':'确认入口申请');
   await shot('confirm');
   if(!live){
+    await see('我是迟星，欢迎来到海玻璃岛。');
+    assert(await page.locator('#agree').isHidden());
+    const [download]=await Promise.all([page.waitForEvent('download'),click('下载世界包')]);
+    assert.equal(download.suggestedFilename(),'seaglass.oasis');
+    const {bundle}=await import('../sdk/package.js');
+    const pkg=bundle(await download.path());
+    assert.equal(pkg.data.experience.dialogue.intro,'我是迟星，欢迎来到海玻璃岛。');
+    assert.equal(pkg.data.world.credits[0].name,'浪花工作室');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('oasis-receipts')),null);
+    await click('返回编辑');
+    assert.equal(await page.locator('[name=title]').inputValue(),'海玻璃岛');
+    await click('预览作品');
+    await page.locator('details.apply summary').click();
+    await page.locator('[name=description]').fill('拾起一枚漂流的海玻璃。');
     await page.locator('#agree').check();await click('提交申请');
     await see('申请已提交');
     await click('查看我的申请');await see('海玻璃岛');
@@ -60,8 +82,11 @@ try{
     await admin.screenshot({path:out+'/operator.png'});
     await page.reload();await see('已注册');
     await page.goto(hub.url+'/creator/#home');
-    await click('提交世界');
-    const {bundle}=await import('../sdk/package.js');
+    await click('导入世界包');
+    await shot('upload');
+    await page.locator('#file').setInputFiles({name:'seaglass.oasis',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))});
+    assert.equal(await page.locator('[name=intro]').inputValue(),'我是迟星，欢迎来到海玻璃岛。');
+    await click('重新选择');
     await page.locator('#file').setInputFiles({name:'example.oasis',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bundle('layers/starport')))});
     await page.locator('[name=id]').waitFor();
     assert.equal(await page.locator('[name=id]').inputValue(),'starport');

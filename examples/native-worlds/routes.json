@@ -1,0 +1,14 @@
+[
+  {
+    "id":"ramps","title":"折面平台","engine":"unity",
+    "door":{"id":"crypt","title":"方庭","x":0,"z":-6},
+    "npc":{"id":"ora","name":"阿澜","x":-1,"z":-1.75,"before":"请帮我点亮方庭的入口。","after":"门已经亮了，沿正前方直走。"},
+    "event":{"id":"blue-light","trigger":"ora","unlock":"crypt"}
+  },
+  {
+    "id":"crypt","title":"方庭","engine":"unreal",
+    "door":{"id":"ramps","title":"折面平台","x":0,"z":-6},
+    "npc":{"id":"echo","name":"回声","x":-1,"z":-1.75,"before":"我在等一个人把回程的灯打开。","after":"回程灯已点亮，大家都可以回去。"},
+    "event":{"id":"amber-light","trigger":"echo","unlock":"ramps"}
+  }
+]

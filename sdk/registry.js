@@ -84,7 +84,9 @@ export function topology(list,engines=[]){
     if(pkg.peer){remote.push(pkg.peer);continue;}
     nodes.push(node);
     configs[node]=layerConfig(pkg);
-    permissions[node]={skypier:['arrive','journey'],voice:[]};
+    permissions[node]={skypier:['arrive','journey']};
+    if(!e.dialogue)continue;
+    permissions[node].voice=[];
     permissions.voice[node]=['character.dialogue/1'];
     performances[node]=e;
     const url=process.env['OASIS_MODEL_'+node];

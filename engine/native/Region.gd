@@ -33,13 +33,18 @@ func populate(tile: Dictionary,level: int):
     var tint = [Color("ebd594"),Color("b1baae"),Color("edf9f9")][level]
     var floor_tint = [Color("ae9364"),Color("a2aca5"),Color("198590")][level]
     var step = 1.0 if bath else 2.0
-    box(0,-0.07,0,w,0.11,d,floor_tint.darkened(0.32))
-    for i in range(int(w/step)):
+    var imported = tile.blocks.any(func(b): return b.get("type") == "deck")
+    if not imported:
+        box(0,-0.07,0,w,0.11,d,floor_tint.darkened(0.32))
+    for i in range(0 if imported else int(w/step)):
         for j in range(int(d/step)):
             box((i+0.5)*step-w/2,-0.022,(j+0.5)*step-d/2,step-0.018,0.044,step-0.018,
                 floor_tint.lightened(0.036*((i+j)%2)))
-    box(0,h+0.05,0,w,0.1,d,Color("dedacd"))
-    if tile.bounded:
+    if not imported:
+        box(0,h+0.05,0,w,0.1,d,Color("dedacd"))
+    if imported:
+        tint = Color("e7d2b6")
+    elif tile.bounded:
         for s in [-1,1]:
             wall(s*(w/2+0.1),0,0.2,d,h,tint)
             wall(0,s*(d/2+0.1),w,0.2,h,tint)
@@ -67,7 +72,11 @@ func populate(tile: Dictionary,level: int):
                 for k in [-1,1]:
                     box(i*4,h-0.13,j*4+2+k*0.13,1.75,0.04,0.19,Color(2,2,1.6))
     for b in tile.blocks:
-        if b.has("h"):
+        if b.get("type") == "void":
+            continue
+        if b.get("type") == "deck":
+            box(b.x,-b.h/2,b.z,b.w,b.h,b.d,Color("567c8c"))
+        elif b.has("h"):
             box(b.x,b.get("base",0)+b.h*0.5,b.z,b.w,b.h,b.d,tint)
         elif b.type == "bench":
             box(b.x,0.24,b.z,b.w,0.48,b.d,Color("926448"))

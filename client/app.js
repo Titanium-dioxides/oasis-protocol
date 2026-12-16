@@ -79,6 +79,12 @@ function draw(d){
   for(const layer of d.catalog)worldNames[layer.node]=layer.title;
   $('name').textContent=d.scene?.name??(sky?'舟白':'阿澄');
   $('role').textContent=d.scene?.role??(sky?'灯塔守望者':'站台值班员');
+  const picker=$('npc'),cast=d.scene?.npcs??[];
+  picker.hidden=cast.length<2;
+  picker.replaceChildren(...cast.map(n=>new Option(n.name+' · '+n.role+(n.mode==='ai'?' · AI':''),n.ref)));
+  if(cast.length)picker.value=d.scene.speaker||cast[0].ref;
+  if(d.scene?.npcs&&!cast.length)chat(false);
+  updateChatNotice();
   const index=d.scene?3+d.catalog.findIndex(x=>x.node===d.world):sky?2:1;
   $('code').textContent=String(index).padStart(2,'0')+' / '+String(2+d.catalog.length).padStart(2,'0');
   $('place').textContent=d.scene?.title??worldNames[d.world];
@@ -94,7 +100,8 @@ function draw(d){
     d.scene.choices.forEach(({label,action,hz},index)=>{
       choice(label,()=>{if(!busy){chime(hz);act('choose',{action});}},!index);
     });
-    if(!d.scene.choices.length)choice('查看旅程',()=>panel('export'),true);
+    if(d.scene.timer)status+=' · 等待'+(d.scene.timer.actor?.name??'')+'「'+d.scene.timer.label+'」';
+    else if(!d.scene.choices.length)choice('查看旅程',()=>panel('export'),true);
   }else if(sky){
     const lit=f.beacon==='amber';
     status=lit?'灯塔已点亮':'抵达云汀';
@@ -117,7 +124,7 @@ function draw(d){
   }
   $('sceneStatus').textContent=status;
   $('text').textContent=line;
-  choice('询问'+$('name').textContent,()=>{chat(true);$('question').focus();});
+  if(!d.scene?.npcs||cast.length)choice(cast.length>1?'与角色交谈':'询问'+(cast[0]?.name??$('name').textContent),()=>{chat(true);$('question').focus();});
   if(d.render==='mesh' && view)loadMesh(d.world);
   view?.update(d,document.querySelector('#choices .primary')?.textContent||status);
 }
@@ -133,6 +140,14 @@ async function act(op,args={}){
   catch{note('暂时无法完成，正在重新核对车站状态。');}
   finally{busy=false;}
 }
+const chatNotice=document.createElement('small');
+chatNotice.id='chatNotice';
+chatNotice.textContent='AI 对话可能将问题和本幕最近 3 轮对话发送给模型服务。请勿填写私人信息。';
+$('chat').prepend(chatNotice);
+function updateChatNotice(){
+  chatNotice.hidden=!current?.scene?.npcs?.some(n=>n.ref===$('npc').value&&n.mode==='ai');
+}
+$('npc').onchange=updateChatNotice;
 function chat(show){stopMotion();$('chat').hidden=!show;$('choices').hidden=show;}
 $('closeChat').onclick=()=>chat(false);
 $('chat').onsubmit=async event=>{
@@ -140,14 +155,18 @@ $('chat').onsubmit=async event=>{
   const text=$('question').value.trim();
   if(!text||busy)return;
   busy=true;
+  $('npc').disabled=true;
   $('text').textContent='…';
   try{
-    const r=await api('talk',{text,visit:current.visit});
+    const character=$('npc').value||undefined;
+    const r=await api('talk',{text,visit:current.visit,character});
+    if(character)$('name').textContent=current.scene.npcs.find(n=>n.ref===character).name;
     $('text').textContent=r.output.line;
-    $('role').textContent=r.fallback?'预录台词':'角色对话 · '+r.at;
+    $('role').textContent=r.fallback?(chatNotice.hidden?'预录台词':'AI 暂不可用 · 预设台词'):
+      (r.model==='ai'?'AI 对话 · ':'角色对话 · ')+r.at;
     $('question').value='';
   }catch{note('对话暂不可用');last=null;}
-  finally{chat(false);busy=false;}
+  finally{$('npc').disabled=false;chat(false);busy=false;}
 };
 function download(name,data){
   const link=document.createElement('a');

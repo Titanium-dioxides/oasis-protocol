@@ -1,0 +1,11 @@
+{
+  "version":"oasis-execution/0.1.0",
+  "world":"ramps",
+  "authority":"device",
+  "profiles":[
+    {"id":"native","simulation":"device","render":"device","delivery":"local",
+      "device":["ramps.controller"],"server":[]},
+    {"id":"beacon","simulation":"device","render":"device","delivery":"events",
+      "device":["ramps.controller","events.v1"],"server":["events.v1"]}
+  ]
+}

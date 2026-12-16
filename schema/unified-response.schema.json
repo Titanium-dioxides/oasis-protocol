@@ -17,6 +17,18 @@
     "regions":{"type":"array","items":{"$ref":"#/$defs/region"},"oneOf":[{"maxItems":1,"minItems":1},{"maxItems":9,"minItems":9}]},
     "near":{"type":"string"},
     "hint":{"type":"string"},
+    "native":{
+      "type":"object",
+      "required":["id","engine","origin","revision","open","event","guide","target"],
+      "properties":{
+        "id":{"$ref":"#/$defs/key"},"engine":{"enum":["unity","unreal"]},
+        "origin":{"type":"object","required":["x","y","z"],"properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},
+        "revision":{"type":"integer","minimum":0},"open":{"type":"boolean"},"event":{"type":"string"},"target":{"$ref":"#/$defs/key"},
+        "guide":{"type":"object","required":["id","name","line","x","z"],"properties":{
+          "id":{"$ref":"#/$defs/key"},"name":{"type":"string"},"line":{"type":"string"},"x":{"type":"number"},"z":{"type":"number"}
+        }}
+      }
+    },
     "self":{"$ref":"#/$defs/pose"},
     "peers":{"type":"array","items":{"type":"object","required":["id"],"allOf":[{"$ref":"#/$defs/pose"}]}},
     "patch":{"type":"array","items":{"$ref":"#/$defs/change"}},

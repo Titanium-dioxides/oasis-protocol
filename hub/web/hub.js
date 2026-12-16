@@ -1,4 +1,8 @@
 import {landscape} from './art.js';
+import {editStory} from './editor.js';
+import {readStory} from './story.js';
+import {talks} from './components.js';
+import {planner} from './planner.js';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
@@ -19,14 +23,16 @@ const paths={
 const icon=(name,n=18)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 const btn=(key,title,symbol='',cls='',id='')=>`<button type="button" class="${cls}" data-action="${key}" data-id="${esc(id)}">${symbol?icon(symbol):''}${esc(title)}</button>`;
 const link=(to,label)=>`<a href="#${to}" class="subtle">${label}${icon('arrow',16)}</a>`;
-const names={home:['创作总览','grid'],worlds:['世界目录','planet'],mine:['我的申请','file'],nodes:['节点管理','nodes'],review:['运营审核','shield'],guide:['开发指南','book']};
+const names={home:['创作总览','grid'],components:['世界组件','box'],worlds:['世界目录','planet'],mine:['我的申请','file'],nodes:['节点管理','nodes'],review:['运营审核','shield'],guide:['创作指南','book']};
 const hosting={origin:'基础节点',shared:'平台托管',remote:'独立托管'};
 const statuses={pending:'待审核',returned:'已退回',approved:'已通过',registered:'已注册',live:'已上线'};
 let state,own=[],queue=[],page,filters='all',draft={},timer;
 const receipts=()=>{try{return JSON.parse(localStorage.getItem('oasis-receipts')||'[]').slice(0,100);}catch{return [];}};
 const remember=ref=>{try{localStorage.setItem('oasis-receipts',JSON.stringify([...new Set([ref,...receipts()])].slice(0,100)));}catch{notify('请手动保存回执编号');}};
-const game=location.hostname==='127.0.0.1'?location.protocol+'//127.0.0.1:4173/':'/';
-const gameLink=`<a class="button" href="${game}" target="_blank" rel="noopener">进入绿洲 ${icon('go',16)}</a>`;
+function gameLink(){
+  const game=location.hostname==='127.0.0.1'?location.protocol+'//127.0.0.1:'+Number(state.localPort??4173)+'/':'/';
+  return `<a class="button" href="${game}journey" target="_blank" rel="noopener">进入雾港站 ${icon('go',16)}</a>`;
+}
 function notify(s){clearTimeout(timer);$('#message').textContent=s;$('#message').hidden=false;timer=setTimeout(()=>$('#message').hidden=true,4200);}
 async function api(op,params={}){
   const res=await fetch('./api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...params,op})});
@@ -46,7 +52,7 @@ function dialog(heading,html,wide=false){
   panel.scrollTop=0;
 }
 const footer=html=>`<div class="actions">${html}</div>`;
-const send=()=>btn('start','提交世界','plus','primary');
+const send=()=>btn('start','导入世界包','plus','primary');
 const empty=(msg,action='')=>`<div class="empty">${icon('inbox',25)}<span>${msg}</span>${action}</div>`;
 function cards(list){
   return `<div class="cards">${list.map(w=>`<button class="card" data-action="world" data-id="${esc(w.node)}">
@@ -67,35 +73,62 @@ function nodes(){
   <div class="list">${all.map(w=>`<button class="row" data-action="node" data-id="${esc(w.node)}"><span class="glyph">${icon('nodes')}</span><span class="grow"><b>${esc(w.title)}</b><small>${esc(w.node)}</small></span><span class="optional">${hosting[w.host]}</span>${pill(w.online)}${icon('more')}</button>`).join('')}</div>
   ${title('独立节点申请',btn('remote','接入节点','plus','primary'))}${table(own.filter(r=>r.host==='remote'))}`;
 }
+const begin=()=>btn('template','用模板创作','edit','primary');
 function guide(){
-  return `<article><h3>Engine SDK · Godot 4.5.1</h3><p>在编辑器中布置 OasisEntrance 和 OasisExit。生成世界清单，启动独立节点后提交 manifest.json 和 peer.json。无需上传工程或私钥。</p><pre>node sdk/engine-cli.js init garden
-node sdk/engine-cli.js build garden --out garden-build
-node sdk/engine-cli.js preview garden-build</pre>${btn('engine','接入 Godot','nodes','primary')}<h3>01　从模板开始</h3><p>使用星帆台模板，可直接修改世界 ID、名称、入口和向导台词。需要自定义剧情与几何模型时，使用 Creator SDK 1.1.0。</p>${btn('sample','下载星帆台 .oasis','download')}
-  <h3>02　使用 SDK 打包</h3><p>在 SDK 目录执行以下命令。新世界从云汀站接入，玩家点亮灯塔后就能选择入口。</p><pre>node sdk/cli.js init icebay
+  return `<article>
+  <h3>从一艘纸船开始</h3>
+  <p>把星帆台改成你的目的地。你可以改写向导，也可以自己编排角色、事件和结局。</p>
+  ${begin()}
+  <h3>写一句让人想登船的话</h3>
+  <p>试试把世界取名为「海上邮局」，ID 填 sea_post。把入口改成「乘纸船去寄信」，再让迟星自我介绍「我是迟星。海上邮局今晚还收最后一封信。」</p>
+  <h3>世界里需要角色吗？</h3>
+  <p>在「编排角色与剧情」中打开「角色 NPC」。移除最后一位角色即可做无 NPC 世界。想让守门人开门但不说话，选「只行动」，再回到场景把定时事件的执行者设为守门人。能交谈的角色也可以执行事件。</p>
+  <h3>写一条新的支线</h3>
+  <p>打开「编排角色与剧情」，在「角色 NPC」里添加邮差。切换到「场景与事件」，在开场点「新建分支与结局」，让邮差说出最后一句话。回到开场，把新选项改成「替我寄这封信」。</p>
+  <p>只有一个选项的场景可以改为定时触发。点「试演剧情」检查分支和回答，再点「完成编辑」返回作品。</p>
+  <details><summary>怎样让一位角色使用 AI 对话？</summary>
+  <p>打开「编排角色与剧情」中的「角色 NPC」，选择角色，将对话方式设为「AI 对话」。填写性格、说话风格和知识边界。仍需准备自我介绍和提示，供模型离线时使用。</p>
+  <p>下载世界包后，在运行节点设置 OASIS_CHAT_URL 和 OASIS_CHAT_MODEL_世界ID，按需设置 OASIS_CHAT_API_KEY。模型服务需支持 Chat Completions 格式。进入游戏后向该角色提问，角色下方会标出回答来源。试演只使用预设台词。</p></details>
+  <h3>先下载，再决定要不要投稿</h3>
+  <p>点「预览作品」核对入口与台词，拖动查看模型。点「下载世界包」保存作品，下次从「导入世界包」重新导入文件。只有申请公开试玩时才需要填写简介。</p>
+  <details><summary>怎样亲自走进作品？</summary>
+  <p>装好 Node.js 22.13+，把下载的文件放在绿洲源码根目录。首次运行先执行 npm ci --ignore-scripts，再按实际文件名运行下面的命令。</p>
+  <pre>node sdk/cli.js preview sea_post.oasis</pre>
+  <p>打开 http://127.0.0.1:4180/journey ，交还铜钥匙，登车去云汀站。灯塔亮起后选自己的入口，问迟星「你是谁？」。</p></details>
+  <details><summary>想换模型或接入自己的对话服务？</summary>
+  <p>在源码目录用 Creator SDK 生成工程。修改 model.obj 更换模型，调整 world.json 和 experience.json 设计剧情。先校验，再打包。</p>
+  <pre>node sdk/cli.js init icebay
 node sdk/cli.js check icebay
 node sdk/cli.js pack icebay
 node sdk/cli.js preview icebay.oasis</pre>
-  <h3>03　选择托管方式</h3><p>平台托管使用包里的状态台词和回退台词。独立托管需要提供与包匹配的 peer.json。外部对话服务由创作者在自己的服务器设置 OASIS_MODEL_URL，不要在页面填写地址、密码或密钥。</p>
-  <pre>node sdk/cli.js serve icebay.oasis --host host.json
-  --data ./creator --port 4190 --out peer.json</pre><p>将上面两行合并执行。host.json 由运营者提供。跨服务器部署还需配置 HTTPS 反向代理及 --url。只有经运营者核准的节点才能发布。</p>
-  <h3>04　跟进审核</h3><p>匿名测试仅用于可公开的作品。提交后请保存回执编号，换浏览器可凭编号查询。审核通过、写入注册表、宿主重启并发现世界是三个不同步骤。</p>${send()}</article>`;
+  <p>独立托管需要运营者提供 host.json。在自有节点配置 OASIS_MODEL_URL，地址和凭据留在本机。跨服务器部署另需配置 HTTPS 反向代理及 --url。</p>
+  <pre>node sdk/cli.js serve icebay.oasis --host host.json --data ./creator --port 4190 --out peer.json</pre>
+  ${btn('remote','接入节点','nodes')}</details>
+  <details><summary>已有 Godot 工程？</summary>
+  <p>使用 Godot 4.5.1 布置 OasisEntrance 和 OasisExit。下面的命令可以试建一个独立项目。申请接入需提供 manifest.json 与独立节点的 peer.json。</p>
+  <pre>node sdk/engine-cli.js init garden
+node sdk/engine-cli.js build garden --out garden-build
+node sdk/engine-cli.js preview garden-build</pre>${btn('engine','接入 Godot','nodes')}</details>
+  <details><summary>申请公开试玩后在哪里看进度？</summary>
+  <p>保留回执，在提交时使用的创作者中心打开「我的申请」。审核通过后，由运营者登记作品并重启游戏服务。本机申请只在本机处理。</p>${link('mine','我的申请')}</details>
+  </article>`;
 }
 function render(){
   page=location.hash.slice(1)||'home';
   if(!Object.hasOwn(names,page)||page==='review'&&!state.admin)page='home';
   const online=state.worlds.filter(w=>w.online).length;
   const nav=k=>`<a href="#${k}" class="${page===k?'active':''}">${icon(names[k][1],19)}${names[k][0]}${k==='mine'&&own.length?'<b>'+own.length+'</b>':''}</a>`;
-  $('#nav').innerHTML='<small>工作空间</small>'+['home','worlds','mine','nodes'].map(nav).join('')+(state.admin?nav('review'):'')+'<small>资源</small>'+nav('guide')+
+  $('#nav').innerHTML='<small>工作空间</small>'+['home','components','worlds','mine','nodes'].map(nav).join('')+(state.admin?nav('review'):'')+'<small>资源</small>'+nav('guide')+
       `<button data-action="sample">${icon('download',19)}示例世界包</button>`;
   $('#railfoot').innerHTML=`<div class="railstatus">${icon('line',19)}<span>${state.connected?'绿洲测试网':'本地工作区'}<small>${online} 个世界在线</small></span></div><small>CREATOR HUB　v1.4.0</small>`;
   $('.mobile').innerHTML=icon('menu');
   $('#crumb').innerHTML=`<span>创作者中心</span>${icon('more',14)}<b>${names[page][0]}</b>`;
-  $('#top').innerHTML=`${state.admin?pill(true,'运营端'):pill(state.connected,'测试网已连接','宿主离线')}${gameLink}`;
+  $('#top').innerHTML=`${state.admin?pill(true,'运营端'):pill(state.connected,'游戏已连接','可编辑和下载')}${state.connected?gameLink():''}`;
   let body='';
   if(page==='home'){
     body=`<section class="hero">${landscape('hero')}<div class="intro"><div class="eyebrow"><i></i> OASIS CREATOR HUB</div>
-    <h1>把你的世界接入绿洲</h1><p>在雾港开一扇通向 Godot 的门，或从云汀站接入故事世界。</p>
-    <div class="tools">${send()}${btn('engine','接入 Godot','nodes')}<a class="button ghost" href="#guide">${icon('book')}开发指南</a></div></div>
+    <h1>下一站，由你来写</h1><p>写角色台词，编排分支和结局，亲自试演每条路线。<br>先预览和下载，准备好再申请公开试玩。</p>
+    <div class="tools">${begin()}${btn('start','导入世界包','upload','ghost')}${btn('engine','接入 Godot','nodes','ghost')}</div></div>
     <button data-action="world" data-id="starport" class="caption">星帆台　/　STAR SAILS ${icon('go',14)}</button></section>`;
     if(!state.worlds.some(w=>w.node==='starport'))body=body.replace(/<button data-action="world" data-id="starport".*?<\/button>/,'');
     body+=title('世界目录 <em>'+state.worlds.length+'</em>',link('worlds','查看全部'))+cards(state.worlds.slice(0,4));
@@ -105,10 +138,14 @@ function render(){
       cards(state.worlds.filter(w=>filters==='all'||w.host===filters));
     if(page==='mine')body=title('我的申请',send())+`<p class="muted">记录保存在本浏览器。换设备后可使用申请回执查询。</p>${footer(btn('lookup','用回执查询','file')+btn('refresh','刷新','refresh'))}`+table(own);
     if(page==='nodes')body=title('节点管理',btn('refresh','刷新状态','refresh'))+nodes();
-    if(page==='guide')body=title('开发指南')+guide();
+    if(page==='guide')body=title('创作指南')+guide();
     if(page==='review')body=title('运营审核',btn('refresh','刷新','refresh'))+table(queue);
   }
   $('#main').innerHTML=body;
+  if(page==='components'){
+    const section=document.createElement('div');section.id='planner';
+    $('#main').append(section);planner(section);
+  }
 }
 async function refresh(){
   state=await api('status');
@@ -124,7 +161,7 @@ function worldInfo(id,node=false){
   ${keyval('节点 ID',w.node)}${keyval('运行方式',hosting[w.host])}
   ${w.guide?keyval('向导',w.guide):''}${w.credit?keyval('创作署名',w.credit):''}
   ${w.version?keyval('内容版本',w.version):''}${w.node!=='voice'?keyval('入口',w.engine?'雾港站 · 穿越星门':w.node==='fogharbor'?'新旅程':w.node==='skypier'?'雾港站 · 交还铜钥匙':'云汀站 · 等灯塔亮起'):''}
-  ${footer((node?btn('recheck','重新检测','refresh','',id):'')+gameLink)}`);
+  ${footer((node?btn('recheck','重新检测','refresh','',id):'')+gameLink())}`);
 }
 function download(pkg){
   const url=URL.createObjectURL(new Blob([JSON.stringify(pkg)],{type:'application/octet-stream'}));
@@ -180,7 +217,7 @@ function detail(ref){
   dialog('申请详情',`<div class="heading"><h3>${esc(r.title)}</h3><span class="state ${r.status}">${statuses[r.status]}</span></div>
   <p>${esc(r.description)}</p>${keyval('世界 ID',r.id)}${keyval('提交署名',r.creator)}${keyval('原作署名',r.author)}${keyval('接入方式',hosting[r.host])}
   ${keyval('入口按钮',r.entry)}${r.engine?keyval('引擎',r.engine)+keyval('出口去向',r.outbound):
-    keyval('角色对话',r.model==='scripted'?'预设台词':'创作者模型服务')+keyval('包内容',r.faces+' 个面 · '+r.phases+' 个状态 · '+r.endings+' 个结局')}
+    keyval('角色对话',r.aiCount?r.aiCount+' 名角色请求 AI 对话':r.talkCount===0?'未启用':r.model==='scripted'?'预设台词':'创作者模型服务')+keyval('包内容',r.faces+' 个面 · '+r.phases+' 个状态 · '+r.endings+' 个结局')}
   ${r.peer?keyval('独立节点',r.peer.url)+keyval('节点公钥',r.peer.publicKey):''}
   ${r.reason?keyval('审核意见',r.reason):''}
   ${r.status==='registered'?'<p class="notice">已登记。宿主重启并发现节点后，世界才会出现在游戏里。</p>':''}
@@ -190,10 +227,10 @@ function detail(ref){
 }
 const input=(key,label,value='',max=48,tip='',lock=false)=>`<label>${label}<input name="${key}" maxlength="${max}" value="${esc(value)}" placeholder="${tip}" ${lock?'readonly':''} required></label>`;
 const area=(key,label,value='',max=300,tip='',lock=false)=>`<label>${label}<textarea name="${key}" maxlength="${max}" placeholder="${tip}" ${lock?'readonly':''} required>${esc(value)}</textarea></label>`;
-const steps=n=>`<div class="steps">${['选择世界','配置与申请','确认提交'].map((s,i)=>`<span class="${i<=n?'now':''}">0${i+1}　${s}</span>`).join('')}</div>`;
+const steps=n=>`<div class="steps">${['选择起点','编辑作品','预览与保存'].map((s,i)=>`<span class="${i<=n?'now':''}">0${i+1}　${s}</span>`).join('')}</div>`;
 function start(remote=false){
-  draft={host:remote?'remote':'shared'};
-  dialog('提交世界',steps(0)+`<label class="drop" id="drop">${icon('upload',28)}<b>选择或拖入 .oasis 世界包</b><span>Creator SDK 1.1.0　·　最大 1 MiB</span><input id="file" type="file" accept=".oasis,application/json"></label>
+  draft={host:remote?'remote':'shared',model:'scripted'};
+  dialog('导入世界包',steps(0)+`<label class="drop" id="drop">${icon('upload',28)}<b>选择或拖入 .oasis 世界包</b><span>Creator SDK 1.1.0　·　最大 1 MiB</span><input id="file" type="file" accept=".oasis,application/json"></label>
   ${remote?'<p>独立节点需提供与世界包匹配的 peer.json。</p>':`<button class="template" data-action="template"><span class="thumb">${landscape('starport')}</span><span class="grow">使用星帆台模板<small>没有世界包？从一艘纸船开始创作。</small></span>${icon('more')}</button>`}
   <p class="notice">当前为匿名 HTTP 测试环境。请只提交可公开的内容，不要上传密码、密钥或未公开的作品。</p>`,true);
   const drop=$('#drop');
@@ -213,41 +250,69 @@ async function readSource(file){
 async function setup(pkg,template){
   const m=await api('inspect',{pkg});
   Object.assign(draft,{source:pkg,meta:m,template,id:template?'':m.id,title:template?'':m.title,
-    creator:template?'':m.author,entry:template?'':m.entry,intro:m.dialogue.intro,hint:m.dialogue.hint});
+    creator:template?'':m.author,entry:template?'':m.entry,intro:m.dialogue?.intro,hint:m.dialogue?.hint});
   configure();
+}
+function storyEditor(){
+  Object.assign(draft,Object.fromEntries(new FormData($('#config'))));
+  const story=structuredClone(draft.story??readStory(draft.source.data));
+  const first=story.actors.find(talks);
+  if(first)Object.assign(first,{intro:draft.intro,hint:draft.hint});
+  dialog('编排角色与剧情','<div id="studio"></div>',true);
+  const panel=$('#panel');
+  const finish=edited=>{
+    panel.oncancel=null;
+    if(edited){
+      const {intro,hint}=edited.actors.find(talks)??{};
+      Object.assign(draft,{story:edited,intro,hint});
+    }
+    configure();
+  };
+  panel.oncancel=e=>{e.preventDefault();report(Error('请点「完成编辑」保留修改，或选择「放弃本次修改」。'));};
+  panel.querySelector('[data-action=close]').remove();
+  editStory($('#studio'),draft.source.data,story,finish);
 }
 function configure(){
   const remote=draft.host==='remote',d=draft,m=d.meta;
-  dialog('配置世界',steps(1)+`<div class="success">${icon('check')}校验通过　·　${m.faces} 个三角面　·　${m.phases} 个状态　·　${m.endings} 个结局</div>
+  const story=remote?null:d.story,guide=story?story.actors.find(talks)?.name:m.guide;
+  const cast=story?.actors??d.source.data.experience.npcs;
+  const aiCount=cast?.filter(n=>n.mode==='ai').length??0;
+  const stats=story?`${story.actors.length} 名角色 · ${story.scenes.length} 幕 · ${story.scenes.filter(s=>!s.events.length).length} 个结局`:`${m.npcs} 名角色 · ${m.phases} 幕 · ${m.endings} 个结局`;
+  dialog(d.template?'改写星帆台':'编辑作品',steps(1)+`${d.template?'<p>写下目的地和入口，或直接从编排剧情开始。预览会将作品发给当前创作者中心校验，请只使用可公开的素材。</p>':`<div class="success">${icon('check')}校验通过　·　${m.faces} 个三角面</div>`}
   <form id="config">
     <div class="split">
-    <label>托管方式<select name="host"><option value="shared">平台托管</option>${d.template?'':'<option value="remote" '+(remote?'selected':'')+'>独立节点</option>'}</select></label>
-    <label>对话模型<select name="model"><option value="scripted">状态台词</option>${remote?'<option value="adapter" '+(d.model==='adapter'?'selected':'')+'>自有 AI 适配器</option>':''}</select></label>
-    ${input('id','世界 ID',d.id,48,'如 icebay',remote)}${input('title','世界名称',d.title,48,'如 冰湾',remote)}
-    ${input('entry','云汀站入口按钮',d.entry,32,'如 乘船前往冰湾',remote)}${input('creator','公开署名',d.creator,40,'作者或工作室名称')}
+    ${d.template?'':`<label>托管方式<select name="host"><option value="shared">平台托管</option><option value="remote" ${remote?'selected':''}>独立节点</option></select></label>
+    ${!guide?keyval('角色对话','未启用'):cast?.some(n=>n.mode)?keyval('角色对话',aiCount?aiCount+' 名角色请求 AI 对话':'预设台词'):`<label>对话模型<select name="model"><option value="scripted">状态台词</option>${remote?'<option value="adapter" '+(d.model==='adapter'?'selected':'')+'>自有 AI 适配器</option>':''}</select></label>`}`}
+    ${input('title','世界名称',d.title,48,'如 海上邮局',remote)}${input('entry','云汀站入口按钮',d.entry,32,'如 乘纸船去寄信',remote)}
+    ${input('id','世界 ID',d.id,48,'如 sea_post',remote)}${input('creator','公开署名',d.creator,40,'你的笔名或工作室名称')}
     </div>
     ${remote?`<label>节点描述 · peer.json<input type="file" id="peer" accept=".json"></label><small>${d.peer?'已选节点 '+esc(d.peer.node):'包内容已锁定。自有模型地址只在独立节点设置，勿上传凭据。'}</small>`:''}
-    ${area('description','世界简介',d.description,360,'写下这个世界的故事和玩法。')}
-    <details><summary>${esc(m.guide)} · 角色模型配置</summary>${area('intro','自我介绍',d.intro,300,'',remote)}${area('hint','解谜提示',d.hint,300,'',remote)}</details>
-    ${footer(btn('restart','重新选择')+'<button class="primary" type="submit">校验下一步 '+icon('arrow')+'</button>')}
+    ${remote?'':'<small>世界 ID 用小写字母开头，可含小写字母、数字、连字符和下划线。</small>'}
+    ${remote?'':`<div class="story-entry">${btn('story','编排角色与剧情','edit')}<small>${stats}</small></div>`}
+    ${guide?`<details ${d.template?'open':''}><summary>${esc(guide)} · 向导台词</summary>${area('intro','自我介绍',d.intro,300,'',remote)}${area('hint','解谜提示',d.hint,300,'',remote)}</details>`:''}
+    ${footer(btn('restart','重新选择')+'<button class="primary" type="submit">预览作品 '+icon('arrow')+'</button>')}
   </form>`,true);
   const form=$('#config');
-  form.elements.host.onchange=()=>{
+  if(!d.template)form.elements.host.onchange=()=>{
     Object.assign(draft,Object.fromEntries(new FormData(form)));
-    if(draft.host==='remote')Object.assign(draft,{id:m.id,title:m.title,entry:m.entry,intro:m.dialogue.intro,hint:m.dialogue.hint});
+    if(draft.host==='remote'){
+      draft.local={id:d.id,title:d.title,entry:d.entry,intro:d.intro,hint:d.hint};
+      Object.assign(draft,{id:m.id,title:m.title,entry:m.entry,intro:m.dialogue?.intro,hint:m.dialogue?.hint});
+    }else Object.assign(draft,draft.local,{model:'scripted'});
     configure();
   };
   form.onsubmit=async e=>{
     e.preventDefault();
     try{
       Object.assign(draft,Object.fromEntries(new FormData(form)));
+      if(!remote&&!/^[a-z][a-z0-9_-]{0,47}$/.test(draft.id))throw Error('世界 ID 请用小写字母开头，只能含小写字母、数字、下划线和连字符。');
       if(remote){
         const file=$('#peer').files[0];if(file)draft.peer=await fromFile(file,4096);
         if(draft.peer?.node!==d.id||draft.peer?.release!==d.source.sha256)throw Error('请选择与世界包匹配的 peer.json。');
         draft.pkg=d.source;
       }else{
         draft.pkg=await api('customize',{pkg:d.template?null:d.source,id:d.id,title:d.title,entry:d.entry,
-          intro:d.intro,hint:d.hint,author:d.creator});
+          intro:d.intro,hint:d.hint,author:d.creator,story:d.story});
       }
       confirmSubmission();
     }catch(err){report(err);}
@@ -255,17 +320,28 @@ function configure(){
 }
 function confirmSubmission(){
   const d=draft;
-  dialog('确认入口申请',steps(2)+`<canvas id="mesh" width="780" height="224" aria-label="世界模型预览，左右拖动旋转"></canvas><h3>${esc(d.title)}</h3><p>${esc(d.description)}</p>
-    ${keyval('连接路线','雾港站 → 云汀站 → '+d.title)}${keyval('世界 ID',d.id)}${keyval('公开署名',d.creator)}
-    ${keyval('托管 / 对话',hosting[d.host]+' · '+(d.model==='adapter'?'自有 AI 适配器':'状态台词'))}
+  const aiCount=d.pkg.data.experience.npcs?.filter(n=>n.mode==='ai').length??0;
+  dialog('预览与保存',steps(2)+`<canvas id="mesh" width="780" height="224" aria-label="世界模型预览，左右拖动旋转"></canvas>
+    <h3>${esc(d.title)}</h3>
+    ${keyval('云汀站入口',d.entry)}
+    ${d.pkg.data.experience.dialogue?keyval((d.host==='remote'?d.meta.guide:d.story?.actors.find(talks)?.name??d.meta.guide)+' · 自我介绍',d.intro)+keyval('解谜提示',d.hint):keyval('角色对话','未启用')}
+    ${keyval('剧情', (d.pkg.data.experience.npcs?.length??1)+' 名角色 · '+Object.keys(d.pkg.data.experience.screens).length+' 幕 · '+(Object.keys(d.pkg.data.world.rules.actions).length-1)+' 个事件')}
+    ${aiCount?keyval('AI 对话',aiCount+' 名角色 · 需运行节点配置模型')+'<p>请在节点设置 OASIS_CHAT_URL 和 OASIS_CHAT_MODEL_'+esc(d.id)+'。未配置时使用预设台词。</p>':''}
+    <p class="notice">关闭前请下载作品。下次点「导入世界包」导入文件即可继续编辑。</p>
+    ${footer(btn('back','返回编辑')+btn('draft','下载世界包','download','primary'))}
+    <details class="apply"><summary>申请公开试玩</summary>
+    ${area('description','世界简介（仅用于申请）',d.description,360,'潮水每天只带走一封信。你会把它寄给黎明，还是长夜？')}
+    ${keyval('世界 ID',d.id)}${keyval('公开署名',d.creator)}
+    ${keyval('托管 / 对话',hosting[d.host]+' · '+(!d.pkg.data.experience.dialogue?'无对话':aiCount?'按角色接入 AI':d.model==='adapter'?'自有 AI 适配器':'状态台词'))}
     ${keyval('包摘要',d.pkg.sha256.slice(0,22)+'…')}
-    ${btn('draft','下载配置后的世界包','download','text')}
-    <p class="notice">仅提交公开测试作品。审核通过后由运营者发布，状态可凭回执查询。</p>
+    <p class="notice">申请将提交给当前创作者中心，由运营者审核。请保存回执，稍后在「我的申请」查询。</p>
     <label class="agree"><input id="agree" type="checkbox">我有权提交该作品，并同意公开试玩及展示署名。</label>
-    ${footer(btn('back','上一步')+btn('submit','提交申请','upload','primary'))}`,true);
+    ${footer(btn('submit','提交申请','upload','primary'))}</details>`,true);
+  $('#panel [name=description]').oninput=e=>{d.description=e.target.value;};
   preview($('#mesh'),d.pkg).catch(report);
 }
 async function submit(){
+  if(!draft.description?.trim())throw Error('请填写用于申请的世界简介。');
   if(!$('#agree').checked)throw Error('请先确认作品授权。');
   const {pkg,creator,description,host,model,peer}=draft;
   const r=await api('submit',{pkg,creator,description,host,model,peer:host==='remote'?peer:undefined,agree:true});
@@ -292,6 +368,7 @@ async function engineSubmit(){
   remember(r.ref);await refresh();detail(r.ref);
 }
 async function act(action,id){
+  if(action==='story')storyEditor();
   if(action==='engine')dialog('接入 Godot 世界',`
     <p>Engine SDK 1.4.0 · 只登记世界清单和公开节点。工程与资源由你托管。</p>
     <label>世界清单 · manifest.json<input type="file" id="manifest" accept=".json"></label>
@@ -304,9 +381,12 @@ async function act(action,id){
   if(action==='menu'){document.body.classList.add('menu');$('#veil').hidden=false;}
   if(action==='close')$('#panel').close();
   if(action==='start'||action==='restart'||action==='remote')start(action==='remote');
-  if(action==='template')await setup(await api('template'),true);
+  if(action==='template'){
+    draft={host:'shared',model:'scripted'};
+    await setup(await api('template'),true);
+  }
   if(action==='sample')download(await api('template'));
-  if(action==='draft')download(draft.pkg);
+  if(action==='draft'){download(draft.pkg);notify('已请求下载世界包，未提交申请。');}
   if(action==='back')configure();
   if(action==='submit')await submit();
   if(action==='mine')goTo('mine');

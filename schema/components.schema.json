@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OASIS component manifest 1.0.0",
+  "type": "object",
+  "required": ["format", "player", "npcs"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "oasis-components/1.0.0"},
+    "player": {
+      "type": "array", "uniqueItems": true,
+      "items": {"enum": ["action.move","action.look","action.jump","action.sprint","action.crouch","action.dive","action.activate","action.settings","action.cycle","action.outline","action.talk","action.choose"]},
+      "if": {"contains": {"const": "action.sprint"}},
+      "then": {"contains": {"const": "action.move"}}
+    },
+    "npcs": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["ref","components"], "additionalProperties": false,
+        "properties": {
+          "ref": {"type": "string", "pattern": "^(?!traveler@)[a-z][a-z0-9_-]{0,63}@[1-9][0-9]{0,8}$"},
+          "components": {
+            "type": "array", "uniqueItems": true, "minItems": 1,
+            "items": {"enum": ["npc.action","npc.dialogue","npc.ai"]},
+            "if": {"contains": {"const": "npc.ai"}},
+            "then": {"contains": {"const": "npc.dialogue"}}
+          }
+        }
+      }
+    }
+  },
+  "if": {"properties": {"npcs": {"type":"array","contains":{"type":"object","properties":{"components":{"type":"array","contains":{"const":"npc.dialogue"}}}}}}},
+  "then": {"properties":{"player":{"type":"array","contains":{"const":"action.talk"}}}},
+  "else": {"properties":{"player":{"type":"array","not":{"contains":{"const":"action.talk"}}}}}
+}

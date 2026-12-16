@@ -76,6 +76,13 @@ public:
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString SceneId;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString NearDoor;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString Hint;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString NativeWorldId;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString NativeEngine;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FVector NativeOrigin = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FVector GuidePosition = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString GuideLine;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") FString WorldEvent;
+    UPROPERTY(BlueprintReadOnly, Category="OASIS") bool bPortalOpen = false;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString CreatorRoute;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString WorldId;
     UPROPERTY(BlueprintReadOnly, Category="OASIS") FString WorldTitle;

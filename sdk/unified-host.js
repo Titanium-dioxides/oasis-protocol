@@ -4,6 +4,7 @@ import {spatialRuntime} from '../src/spatial.js';
 import {startMotor} from '../src/ecs-worker.js';
 import {gateway,spatialCommand} from './gateway.js';
 import {UNIFIED,components} from './unified.js';
+import {spatialLevel} from './components.js';
 
 // A creator supplies a trusted series (levels + layout) or their own authority.
 // The HTTP and replication contracts do not depend on its engine.
@@ -13,9 +14,10 @@ export async function serveUnified({port=0,series,backend='rust',executable,auth
   let world,server;
   try{
     if(!series?.levels?.length||typeof series.layout!=='function')throw Error('INVALID_SERIES');
+    series={...series,levels:series.levels.map(spatialLevel)};
     const v2=gateway(cmd=>world.handle(spatialCommand(cmd)));
     world=spatialRuntime({...options,authority,series:{motor,...series},onDrop:id=>v2.drop(id)});
-    const worlds=series.levels.flatMap((s,level)=>s.entry?[{level,settings:s.settings,title:s.name}]:[]);
+    const worlds=series.levels.flatMap((s,level)=>s.entry?[{level,settings:s.settings,title:s.name,composition:s.composition,blueprint:s.blueprint}]:[]);
     server=await listenRuntime(async(req,res,json,input)=>{
       if(req.method==='GET'&&req.url==='/.well-known/oasis-unified.json')
         return json({version:UNIFIED,endpoint:'/v2/spatial',components,basis:'y-up-neg-z-m',worlds});

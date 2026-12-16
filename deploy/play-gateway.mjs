@@ -29,6 +29,7 @@ export async function preparePlay(assets,hubEnabled){
     .replace('data-tab="bag">旅途收藏','data-tab="bag">更多世界')
     .replace(/<div id="bag" hidden>[\s\S]*?(?=<div id="community")/,`<div id="bag" hidden>
       <h3>访客试玩 · v1.9.1</h3>
+      ${process.env.OASIS_HYBRID==='1'?'<a class="primary" href="/hybrid/">异界来客 · Hybrid 多人试玩 ↗</a>':''}
       <p>沿地图前往无潮庭院，或进入下方的旧版世界。公网 HTTP 试玩不保存旅客身份和个人收藏。</p>
       <a class="primary" href="/level0">Level 0 · 初始空间 ↗</a>
       <a class="primary" href="/journey">旧版旅程与存档 ↗</a>

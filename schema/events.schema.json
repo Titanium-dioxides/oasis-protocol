@@ -1,0 +1,32 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"OASIS Events 0.1.0",
+  "$defs":{
+    "name":{"type":"string","pattern":"^[a-z][a-z0-9._-]{0,63}$"},
+    "request":{
+      "type":"object","additionalProperties":false,
+      "required":["version","world","op"],
+      "properties":{
+        "version":{"const":"oasis-events/0.1.0"},
+        "world":{"$ref":"#/$defs/name"},
+        "op":{"enum":["read","emit"]},
+        "signal":{"$ref":"#/$defs/name"}
+      },
+      "if":{"properties":{"op":{"const":"emit"}}},
+      "then":{"properties":{"signal":true},"required":["signal"]},
+      "else":{"properties":{"signal":false}}
+    },
+    "reply":{
+      "type":"object","additionalProperties":false,
+      "required":["version","world","revision","facts","portal"],
+      "properties":{
+        "version":{"const":"oasis-events/0.1.0"},
+        "world":{"$ref":"#/$defs/name"},
+        "revision":{"type":"integer","minimum":0,"maximum":64},
+        "facts":{"type":"array","uniqueItems":true,"maxItems":64,"items":{"$ref":"#/$defs/name"}},
+        "portal":{"anyOf":[{"const":""},{"$ref":"#/$defs/name"}]}
+      }
+    }
+  },
+  "oneOf":[{"$ref":"#/$defs/request"},{"$ref":"#/$defs/reply"}]
+}

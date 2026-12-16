@@ -1,0 +1,4 @@
+interface:
+  display_name: "OASIS First-Person Adapter"
+  short_description: "Integrate Unity or Unreal first-person games with OASIS"
+  default_prompt: "Use $oasis-fps-adapter to integrate this first-person project into OASIS and report the checks you actually ran."

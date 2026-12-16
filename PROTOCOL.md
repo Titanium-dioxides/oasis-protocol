@@ -1,5 +1,7 @@
 # 绿洲协议 v1.0.0
 
+[架构准则](docs/ARCHITECTURE.md)规定实现的职责边界。兼容本协议无需采用某种游戏引擎、ECS 或官方参考运行时。
+
 实时多人空间和跨引擎同步单独见 [Unified 2.0 预览](docs/UNIFIED.md)。下文的世界包仍使用原有版本号。
 
 本文规定工具之间交换世界包时的行为。[JSON Schema](schema/world.schema.json) 定义结构，[参考实现](src/world.js) 展示处理方法，[雾港站](examples/fogharbor-v1.json) 和 [云汀站](examples/skypier-v1.json) 演示跨世界旅行。旧版[测试向量](examples/vectors.json)保留。

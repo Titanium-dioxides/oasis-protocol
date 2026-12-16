@@ -1,0 +1,9 @@
+{
+  "version":"oasis-execution/0.1.0",
+  "world":"ramps",
+  "authority":"server",
+  "profiles":[
+    {"id":"hybrid","simulation":"server","render":"device","delivery":"state",
+      "device":["unity.character","unity.prediction"],"server":["unified.v2"]}
+  ]
+}

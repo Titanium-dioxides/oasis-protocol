@@ -1,5 +1,7 @@
 # OASIS Protocol · 绿洲协议
 
+**[Hybrid 公网试玩](http://39.107.55.140:4173/hybrid/)** · [浏览器与 Unity 联机](docs/HYBRID.md) · [原生引擎优先准则](docs/ARCHITECTURE.md)
+
 绿洲想让不同创作者用各自熟悉的引擎造世界，再通过共同的协议，把一个人的出口接到另一个人的入口。后室是这个想法的一次空间实验。
 
 **[后室 Level 0–10 源码、启动与测试](series/backrooms/)** · [后室代码采用 MIT](series/backrooms/LICENSE) · [参与共创](CONTRIBUTING.md) · [层级出处与作者](series/backrooms/CREDITS.md)

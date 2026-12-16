@@ -9,10 +9,20 @@ namespace Oasis
         public string key; public float x,z,w,d,h; public bool bounded;
         public Block[] blocks; public Door[] doors;
     }
-    [Serializable] public class Motion { public float y,vy,low,run,speed,pitch; public bool air; }
+    [Serializable] public class Motion { public float y,vy,low,run,speed,pitch,forward,side; public bool air; }
     [Serializable] public class WorldSettings { public string format,world; public string[] capabilities; }
     [Serializable] public class Pose { public float x,z,yaw,depth; public Motion motion; public string id,name,tint; }
+    [Serializable] public class NativePoint { public float x,y,z; }
+    [Serializable] public class NativeGuide { public string id,name,line; public float x,z; }
+    [Serializable] public class NativeState {
+        public string id,engine,target,@event;
+        public bool open;
+        public long revision;
+        public NativeGuide guide;
+        public NativePoint origin;
+    }
     [Serializable] public class Snapshot {
+        public NativeState native;
         public string sdk,version,frame,sceneId,near,hint,href,world,title,instance,traveller,engine;
         public string[] assets;
         public int level; public long seq; public bool identified;

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OASIS component manifest 2.0.0",
+  "type": "object", "required": ["format","objects"], "additionalProperties": false,
+  "properties": {
+    "format": {"const":"oasis-components/2.0.0"},
+    "objects": {
+      "type":"array", "minItems":1, "maxItems":256,
+      "contains":{"type":"object","required":["id"],"properties":{"id":{"const":"world"}}},
+      "minContains":1, "maxContains":1,
+      "items":{"$ref":"#/$defs/object"}
+    }
+  },
+  "$defs":{
+    "key":{"type":"string","maxLength":96,"pattern":"^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"},
+    "requests":{"type":"array","maxItems":128,"uniqueItems":true,"items":{"$ref":"#/$defs/key"}},
+    "object":{
+      "type":"object","required":["scope","id","components"],"additionalProperties":false,
+      "properties":{
+        "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,47}$"},
+        "scope":{"enum":["world","region","entity","view","device"]},
+        "components":{"$ref":"#/$defs/requests"},"optional":{"$ref":"#/$defs/requests"},
+        "config":{"type":"object","propertyNames":{"$ref":"#/$defs/key"},"additionalProperties":{
+          "type":"object","additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+        }}
+      },
+      "allOf":[
+        {"if":{"properties":{"id":{"const":"world"}}},"then":{"properties":{"scope":{"const":"world"}}},"else":{"properties":{"scope":{"not":{"const":"world"}}}}},
+        {"if":{"properties":{"id":{"const":"player"}}},"then":{"properties":{"scope":{"const":"entity"}}}}
+      ]
+    }
+  }
+}

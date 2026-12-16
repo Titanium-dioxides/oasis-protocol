@@ -31,6 +31,8 @@ for (const name of ['/', '/journey', '/genesis.js','/genesis.css','/architecture
 const play=process.env.OASIS_PLAY==='1'?await (await import('./play-gateway.mjs')).preparePlay(assets,hubEnabled):null;
 const unified=play&&process.env.OASIS_UNIFIED==='1'?
   (await import('./unified-gateway.mjs')).prepareUnified(assets):null;
+const hybrid=play&&process.env.OASIS_HYBRID==='1'?
+  (await import('./hybrid-gateway.mjs')).prepareHybrid(assets):null;
 const clients = new Map();
 function allowed(address, cost) {
   const now = Date.now();
@@ -60,6 +62,10 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
   const route=unified&&req.url.startsWith('/backrooms/?')?'/backrooms/':req.url;
   const asset = assets.get(route);
   if (!allowed(req.socket.remoteAddress, asset?.data.length > 200000 || req.url.endsWith('.wasm') ? 12 : 1)) return reply(429, 'BUSY');
+  if(hybrid&&req.url==='/hybrid'&&req.method==='GET'){
+    res.writeHead(302,{location:'/hybrid/'});return res.end();
+  }
+  if(hybrid&&!asset&&req.url.startsWith('/hybrid/'))return hybrid(req,reply,allowed,authority);
   if(unified&&req.url==='/backrooms'&&req.method==='GET'){
     res.writeHead(302,{location:'/backrooms/'});return res.end();
   }
@@ -70,7 +76,8 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
   if(hubEnabled && (req.url==='/creator'||req.url.startsWith('/creator/'))){
     if(req.url==='/creator'){res.writeHead(302,{location:'/creator/'});return res.end();}
     const post=req.method==='POST' && req.url==='/creator/api';
-    const get=req.method==='GET'&&['/creator/','/creator/hub.css','/creator/hub.js','/creator/art.js'].includes(req.url);
+    const get=req.method==='GET'&&['/creator/','/creator/hub.css','/creator/hub.js','/creator/art.js','/creator/story.js','/creator/editor.js','/creator/components.js',
+      '/creator/composition.js','/creator/component-catalog.json','/creator/component-presets.json','/creator/planner.js'].includes(req.url);
     if(!post&&!get)return reply(404,'NOT_FOUND');
     try{
       const options={redirect:'error',signal:AbortSignal.timeout(9000)};
@@ -123,7 +130,7 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 8000 }
   try {
     const response = await fetch(local + req.url, { method:'POST', redirect:'error',
       headers:{'content-type':'application/json', origin:local}, body:JSON.stringify(input),
-      signal:AbortSignal.timeout(6000) });
+      signal:AbortSignal.timeout(input.op==='talk'?12000:6000) });
     let data = await response.json();
     if (response.ok && input.op === 'discover')
       data = data.map(({node, profile, offline}) => ({node, profile, offline}));

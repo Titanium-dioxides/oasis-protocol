@@ -1,5 +1,6 @@
 //! Authority for one host. ECS ids never cross the process boundary.
 //! Coordinates are metres, Y up. The host supplies elapsed time, frame ids and terrain.
+use crate::components::{Abilities, Ability, Crouch, Dive, Jump, Move, Sprint};
 use bevy_ecs::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
@@ -55,26 +56,6 @@ struct Motor {
     crouch: bool,
     sprinting: bool,
 }
-#[derive(Component, Default, Clone, Copy)]
-struct Abilities {
-    movement: bool,
-    jump: bool,
-    crouch: bool,
-    sprint: bool,
-    dive: bool,
-}
-impl Abilities {
-    fn from_caps(caps: &[String]) -> Self {
-        let has = |name: &str| caps.iter().any(|c| c == name);
-        Self {
-            movement: has("action.move"),
-            jump: has("action.jump"),
-            crouch: has("action.crouch"),
-            sprint: has("action.sprint"),
-            dive: has("action.dive"),
-        }
-    }
-}
 #[derive(Deserialize, Default, Clone, Copy)]
 #[serde(default)]
 pub struct Input {
@@ -87,6 +68,43 @@ pub struct Input {
     pub jump: bool,
     pub stop: bool,
     pub dive: bool,
+}
+
+/// A device adapter supplies intent. The installed components decide what the motor receives.
+pub trait PlayerAction: Ability {
+    type Value: Default;
+    fn read(input: &Input) -> Self::Value;
+}
+impl PlayerAction for Move {
+    type Value = [f64; 2];
+    fn read(input: &Input) -> Self::Value {
+        [input.x, input.z]
+    }
+}
+macro_rules! button {
+    ($ty:ty, $field:ident) => {
+        impl PlayerAction for $ty {
+            type Value = bool;
+            fn read(input: &Input) -> bool {
+                input.$field
+            }
+        }
+    };
+}
+button!(Jump, jump);
+button!(Crouch, crouch);
+button!(Sprint, sprint);
+button!(Dive, dive);
+
+impl Abilities {
+    #[inline]
+    pub fn action<A: PlayerAction>(&self, input: &Input) -> A::Value {
+        if self.has::<A>() {
+            A::read(input)
+        } else {
+            A::Value::default()
+        }
+    }
 }
 #[derive(Component, Default)]
 struct Intent(Input);
@@ -189,13 +207,12 @@ fn advance(p: &mut Location, b: &mut Motor, map: &Terrain, dt: f64) {
 
 fn drive(b: &mut Motor, a: &Abilities, map: &Terrain, i: Input) {
     let water = map.dive > 0.;
-    let scale = (i.x * i.x + i.z * i.z).sqrt().max(1.);
-    b.crouch = !water && (b.covered || a.crouch && i.crouch);
+    let [x, z] = a.action::<Move>(&i);
+    let scale = (x * x + z * z).sqrt().max(1.);
+    b.crouch = !water && (b.covered || a.action::<Crouch>(&i));
     b.sprinting =
-        !b.crouch && a.sprint && i.sprint && (i.x * i.yaw.sin() - i.z * i.yaw.cos()) / scale > 0.32;
-    let speed = if !a.movement {
-        0.
-    } else if water {
+        !b.crouch && a.action::<Sprint>(&i) && (x * i.yaw.sin() - z * i.yaw.cos()) / scale > 0.32;
+    let speed = if water {
         if b.sprinting { 4.2 } else { 2.9 }
     } else if b.crouch {
         1.85
@@ -204,9 +221,9 @@ fn drive(b: &mut Motor, a: &Abilities, map: &Terrain, i: Input) {
     } else {
         4.2
     };
-    b.tx = i.x * speed / scale;
-    b.tz = i.z * speed / scale;
-    if !water && a.jump && !b.crouch && i.jump && !b.air && b.vy == 0. {
+    b.tx = x * speed / scale;
+    b.tz = z * speed / scale;
+    if !water && a.action::<Jump>(&i) && !b.crouch && !b.air && b.vy == 0. {
         b.vy = 4.1;
         b.air = true
     }
@@ -321,7 +338,7 @@ impl Runtime {
             speed,
             forward: (b.vx * s - b.vz * c) / speed.max(0.01),
             side: (b.vx * c + b.vz * s) / speed.max(0.01),
-            depth: if a.dive && i.dive { map.0.dive } else { 0. },
+            depth: if a.action::<Dive>(&i) { map.0.dive } else { 0. },
         }))
     }
     // Fixed-step batch path for dedicated simulation hosts. Input edges are consumed once.

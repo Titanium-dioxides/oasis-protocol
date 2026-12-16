@@ -1,0 +1,24 @@
+{
+  "version": "oasis-execution/0.1.0",
+  "world": "sail",
+  "authority": "either",
+  "profiles": [
+    {
+      "id": "local",
+      "simulation": "device",
+      "render": "device",
+      "delivery": "local",
+      "device": ["sail.canvas-v1", "sail.physics-v1"],
+      "server": []
+    },
+    {
+      "id": "server",
+      "simulation": "server",
+      "render": "device",
+      "delivery": "state",
+      "device": ["sail.canvas-v1", "sail.snapshot-v1"],
+      "server": ["sail.physics-v1", "sail.snapshot-v1"],
+      "maxRttMs": 250
+    }
+  ]
+}

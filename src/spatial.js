@@ -1,4 +1,5 @@
 import {profile,validate} from '../sdk/settings.js';
+import {spatialLevel} from '../sdk/components.js';
 import {engineView,ENGINE_VIEW} from './engine-view.js';
 import {randomBytes,randomInt} from 'node:crypto';
 import {protocol,levels,layout,walk,doorway,span,offsets} from '../client/spatial.js';
@@ -10,27 +11,38 @@ const at=(tiles,x,z)=>Math.abs(x)<=1&&Math.abs(z)<=1?tiles[4+x+z*3]:undefined;
 
 export function spatialRuntime({now=Date.now,random=Math.random,rate=.3,ttl=30000,limit=160,series,authority,onDrop}={}){
   check(rate>=0&&rate<=1);
-  const catalog=series?.levels??levels,generate=series?.layout??layout;
+  const catalog=(series?.levels??levels).map(spec=>spec.composition?spatialLevel(spec):spec),generate=series?.layout??layout;
   const motor=series?.motor;
   const profiles=catalog.map(spec=>validate(spec.settings??profile('oasis/'+spec.id,
     ['action.move','action.look','action.activate','camera.fov'])));
-  const allows=(level,name)=>profiles[level].capabilities.includes('action.'+name);
+  const actions=profiles.map(p=>new Set(p.capabilities.filter(c=>c.startsWith('action.')).map(c=>c.slice(7))));
+  const allows=(level,name)=>actions[level].has(name);
   const pose=q=>({x:q.x,z:q.z,yaw:q.yaw,...(q.room.map.dive?{depth:q.depth}:{}),
     ...(q.native?{motion:q.native}:q.body?{motion:motor.pose(q.body)}:{})});
   const players=new Map(),publicRooms=new Map();
   let encounters=0,separations=0;
   catalog.forEach((spec,level)=>{
-    if(spec.model==='finite')publicRooms.set(level,{map:generate(level),members:new Set()});
+    if(spec.model==='finite')publicRooms.set(level,{map:generate(level),members:new Set(),story:series?.createRoom?.(level)});
   });
   function place(p,level){
     const room=publicRooms.get(level);
     if(room)check(room.members.size<catalog[level].capacity,'SPACE_FULL');
+    const spec=catalog[level];
+    let spawn=null;
+    if(room){
+      const neighbours=[...room.members];
+      for(let i=0;i<32;i++){
+        const x=[0,1.18,-1.18,2.4,-2.4,3.6,-3.6,4.8][i%8],z=(spec.spawn??9)-Math.floor(i/8)*1.1;
+        if(series?.canSpawn&&!series.canSpawn(room.map,{x,z}))continue;
+        if(neighbours.every(q=>Math.hypot(q.x-x,q.z-z)>.94)){spawn={x,z};break;}
+      }
+      if(series?.canSpawn)check(spawn,'NO_SAFE_SPAWN');
+    }
     split(p);
     p.room?.members.delete(p);
     if(p.native)authority.remove(p.frame);
     p.native=null;p.terrain=null;
     p.frame=token();p.appearance=token().slice(0,10);
-    const spec=catalog[level];
     p.x=0;p.z=spec.spawn??(level?9:0);p.depth=0;p.body=null;
     p.yaw=0;p.at=now();p.axis=[0,0];p.eligible=false;
     if(!room){
@@ -41,11 +53,7 @@ export function spatialRuntime({now=Date.now,random=Math.random,rate=.3,ttl=3000
       return;
     }
     p.tiles=undefined;p.room=room;
-    const neighbours=[...room.members];
-    for(let i=0;i<32;i++){
-      const x=[0,1.18,-1.18,2.4,-2.4,3.6,-3.6,4.8][i%8],z=(spec.spawn??9)-Math.floor(i/8)*1.1;
-      if(neighbours.every(q=>Math.hypot(q.x-x,q.z-z)>.94)){p.x=x;p.z=z;break;}
-    }
+    if(spawn)Object.assign(p,spawn);
     room.members.add(p);
   }
   function split(p){
@@ -196,8 +204,9 @@ export function spatialRuntime({now=Date.now,random=Math.random,rate=.3,ttl=3000
 
     if(op==='assist')place(p,p.room.map.level===1?0:1);
     if(op==='use'){
-      const d=doorway(p.room.map,p);
+      const d=doorway(p.room.map,p)??p.room.story?.focus(p);
       check(d&&d.id===input.door,'TOO_FAR');
+      if(p.room.story?.interact(d.id))return view(p);
       check(!d.depth||d.depth===p.depth,'DIVE_REQUIRED');
       if(d.id==='studio')return {...view(p),href:'/creator/'};
       const level=catalog.findIndex(l=>l.id===d.id);
@@ -215,7 +224,8 @@ export function spatialRuntime({now=Date.now,random=Math.random,rate=.3,ttl=3000
         if(Math.hypot(p.x-other.x,p.z-other.z)<22)peers.push(other);
       }
     }else peers=[...room.members].filter(q=>p!==q).map(q=>({id:q.appearance,...pose(q)}));
-    return {version:protocol,seq:p.seq,frame:p.frame,level:room.map.level,
+    const extension=room.story?{native:room.story.state(),focus:room.story.focus(p)}:{};
+    return {version:protocol,seq:p.seq,frame:p.frame,level:room.map.level,...extension,
       seed:p.tiles?.[4]??0,tiles:p.tiles,self:pose(p),peers};
   }
   function stats(){

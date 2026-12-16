@@ -1,0 +1,263 @@
+[
+  {
+    "id": "rest",
+    "title": "空四拍",
+    "en": "FOUR BEATS",
+    "kind": "音乐叙事",
+    "description": "听一遍母亲的旧磁带，在她留下的四拍里，接上那句迟到的旋律。",
+    "probe": "音画同步、镜头切换和两种结局",
+    "manifest": {
+      "format": "oasis-components/2.0.0",
+      "objects": [
+        {
+          "id": "world",
+          "scope": "world",
+          "components": [
+            "media.timeline",
+            "media.frames",
+            "media.soundtrack",
+            "event.story"
+          ],
+          "config": {
+            "media.timeline": {
+              "fps": 24
+            }
+          }
+        },
+        {
+          "id": "main",
+          "scope": "view",
+          "components": [
+            "camera.director",
+            "audio.master",
+            "audio.captions"
+          ]
+        },
+        {
+          "id": "listener",
+          "scope": "entity",
+          "components": [
+            "action.choose"
+          ]
+        },
+        {
+          "id": "controls",
+          "scope": "device",
+          "components": [
+            "input.mouse",
+            "input.touch"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sail",
+    "title": "雾灯航线",
+    "en": "LIGHTKEEPER",
+    "kind": "航行闯关",
+    "description": "收集三盏漂流灯，点亮东边的灯塔。小心海面上的暗礁。",
+    "probe": "碰撞、区域触发和任务进度",
+    "manifest": {
+      "format": "oasis-components/2.0.0",
+      "objects": [
+        {
+          "id": "world",
+          "scope": "world",
+          "components": [
+            "space.finite",
+            "event.quest",
+            "world.clock"
+          ]
+        },
+        {
+          "id": "player",
+          "scope": "entity",
+          "components": [
+            "action.move",
+            "action.sprint",
+            "actor.stamina"
+          ]
+        },
+        {
+          "id": "harbor",
+          "scope": "region",
+          "components": [
+            "region.trigger"
+          ]
+        },
+        {
+          "id": "beacon",
+          "scope": "entity",
+          "components": [
+            "render.light"
+          ]
+        },
+        {
+          "id": "main",
+          "scope": "view",
+          "components": [
+            "hud.map"
+          ]
+        },
+        {
+          "id": "controls",
+          "scope": "device",
+          "components": [
+            "input.mouse",
+            "input.touch"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "garden",
+    "title": "玻璃花房",
+    "en": "GLASS GARDEN",
+    "kind": "采集合成",
+    "description": "把雨滴和海风种进玻璃瓶，培育三种只在黄昏开花的植物。",
+    "probe": "物品配方、容量限制和本地存档",
+    "manifest": {
+      "format": "oasis-components/2.0.0",
+      "objects": [
+        {
+          "id": "world",
+          "scope": "world",
+          "components": [
+            "sandbox.craft",
+            "state.checkpoint",
+            "world.clock"
+          ]
+        },
+        {
+          "id": "player",
+          "scope": "entity",
+          "components": [
+            "items.inventory"
+          ],
+          "config": {
+            "items.inventory": {
+              "slots": 3
+            }
+          }
+        },
+        {
+          "id": "seed",
+          "scope": "entity",
+          "components": [
+            "interaction.pickup"
+          ]
+        },
+        {
+          "id": "main",
+          "scope": "view",
+          "components": [
+            "hud.inventory"
+          ]
+        },
+        {
+          "id": "controls",
+          "scope": "device",
+          "components": [
+            "input.mouse",
+            "input.touch"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "flock",
+    "title": "风的练习",
+    "en": "INTO THE WIND",
+    "kind": "生态模拟",
+    "description": "引导一群候鸟穿过季风。把光标移向远处的暖流，让它们找到落脚点。",
+    "probe": "群体感知、短期记忆和气候变化",
+    "manifest": {
+      "format": "oasis-components/2.0.0",
+      "objects": [
+        {
+          "id": "world",
+          "scope": "world",
+          "components": [
+            "world.weather",
+            "world.daylight"
+          ]
+        },
+        {
+          "id": "birds",
+          "scope": "entity",
+          "components": [
+            "actor.perception",
+            "actor.memory"
+          ]
+        },
+        {
+          "id": "island",
+          "scope": "region",
+          "components": [
+            "region.trigger"
+          ]
+        },
+        {
+          "id": "controls",
+          "scope": "device",
+          "components": [
+            "input.mouse",
+            "input.touch"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "radio",
+    "title": "隔海电台",
+    "en": "TWO SIGNALS",
+    "kind": "双人协作",
+    "description": "两座岛，两个频道。各自握有对方的收听频率，只有同时调准才能重逢。",
+    "probe": "双人房间、状态同步和离线重连",
+    "manifest": {
+      "format": "oasis-components/2.0.0",
+      "objects": [
+        {
+          "id": "world",
+          "scope": "world",
+          "components": [
+            "net.room",
+            "net.sync",
+            "event.bus"
+          ],
+          "config": {
+            "net.room": {
+              "capacity": 2
+            }
+          }
+        },
+        {
+          "id": "dial",
+          "scope": "entity",
+          "components": [
+            "interaction.switch"
+          ]
+        },
+        {
+          "id": "main",
+          "scope": "view",
+          "components": [
+            "audio.master"
+          ]
+        },
+        {
+          "id": "controls",
+          "scope": "device",
+          "components": [
+            "input.mouse",
+            "input.touch"
+          ]
+        }
+      ]
+    }
+  }
+]

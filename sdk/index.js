@@ -1,4 +1,5 @@
 export {SDK,create,validate,project,bundle,pack,mesh} from './package.js';
+export {readStory,writeStory,checkStory,scriptedLine} from './story.js';
 export {registry,install,hostIdentity} from './registry.js';
 export {serve} from './serve.js';
 export {ENGINE,readBuild,validateEngine,releaseOf} from './engine.js';
@@ -12,5 +13,10 @@ export {serveUnified} from './unified-host.js';
 export * as unified from './unified.js';
 export {gateway,validateCommand,spatialCommand} from './gateway.js';
 export * as settings from './settings.js';
+export * as components from './components.js';
+export * as composition from './composition.js';
+export * as execution from './execution.js';
+export * as events from './events.js';
+export {nativeSeries} from './native-world.js';
 export * as interop from './interop.js';
 export {launch} from '../src/launch.js';

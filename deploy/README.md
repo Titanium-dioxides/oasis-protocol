@@ -1,5 +1,14 @@
 # OASIS 测试服务器
 
+## Hybrid 多人试玩
+
+公网沿用 4173，`/hybrid/` 提供[浏览器与 Unity 联机](../docs/HYBRID.md)。后室仍使用原有的 `/v2/spatial`。混合模式独立使用 `/hybrid/v2/spatial`，只支持访客进入、移动、交互和离开。浏览器使用同源 JSON，独立客户端可以不带 Origin。世界发现地址为 `/hybrid/.well-known/oasis-unified.json`。管理服务和统计接口不通过该入口发布。
+
+1. 基于下文 Unified 预览目录建立独立副本，更新 `deploy`、`src`、`sdk`、`schema`、`client/spatial.js` 和 `examples/native-worlds`。补齐相同版本的 Three.js 的 `three.module.js`、`three.core.js`，按[地图接入说明](../docs/NATIVE-WORLDS.md)生成 `target/native-worlds/{unity,unreal}.json`。构建 Linux Rust 运行时放在 `target/release/oasis-runtime`。保留原有 Node 依赖、网页与 Godot 资源。
+2. 使用回环宿主 4336 和 4297 网关预演。按下节启用 Unified 并设置 `OASIS_HYBRID=1`。执行 `node deploy/check-hybrid.mjs http://127.0.0.1:4297 --cross`。过门测试会点亮两扇门，仅在隔离预演上执行。
+3. 将 `/opt/oasis-hybrid-current` 指向副本，安装 [oasis-hybrid.service](oasis-hybrid.service) 和 [99-hybrid.conf](99-hybrid.conf) 到对应 systemd 单元和公网服务覆盖目录，保留 97、98 配置。重载单元，启用并启动 Hybrid，检查回环 4336 的 `/stats`，再重启公网网关。旧首页临时访客可能需要刷新。
+4. 执行 `node deploy/check-hybrid.mjs <公网源地址>` 和 `npm run unity:public -- <Windows 工程目录> <公网源地址>`。回退时移出 99 覆盖文件、重载单元并重启网关，确认旧首页及后室正常，再停用 Hybrid。无需修改旅程和创作者数据。
+
 ## Unified 2.0 预览与沉浸式界面
 
 同一公网 4173 入口保留访客首页、`/level0`、`/journey` 和 `/creator/`。从首页按 Esc 或点触屏暂停按钮，选择「后室调查」。也可以直接打开 `/backrooms/` 或 `/backrooms/?level=4`。后室服务仅在本机 4321 运行，使用独立的临时会话。公网网关只提供列明的静态文件、`GET /.well-known/oasis-unified.json` 和同源 `POST /v2/spatial`。运营台继续使用原 SSH 隧道。

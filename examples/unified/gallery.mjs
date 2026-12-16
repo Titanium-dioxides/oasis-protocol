@@ -1,9 +1,13 @@
 // A conventional world, without any ECS API calls. Run node examples/unified/gallery.mjs
 import {pathToFileURL} from 'node:url';
-import {serveUnified,settings} from '../../sdk/index.js';
+import {readFileSync} from 'node:fs';
+import {serveUnified} from '../../sdk/unified-host.js';
+import * as settings from '../../sdk/settings.js';
+import * as components from '../../sdk/components.js';
 const levels=['lobby','garden'].map((id,i)=>({
   id,name:i?'Garden':'Gallery',capacity:12,model:'finite',spawn:4,entry:i===0,
-  settings:settings.profile('museum/'+id,['action.move','action.activate',...(i?['action.jump']:[])])
+  settings:settings.profile('museum/'+id,[]),
+  composition:{format:components.FORMAT,player:['action.move','action.activate',...(i?['action.jump']:[])],npcs:[]}
 }));
 function layout(level){
   const next=levels[1-level];
@@ -13,7 +17,9 @@ function layout(level){
 }
 export const gallery={levels,layout};
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const server=await serveUnified({series:gallery,port:4322});
+  const composition=process.argv[2]&&JSON.parse(readFileSync(process.argv[2],'utf8'));
+  const series=composition?{layout,levels:levels.map(level=>({...level,composition}))}:gallery;
+  const server=await serveUnified({series,port:4322,backend:'auto'});
   console.log(server.url,server.backend);
   process.once('SIGINT',server.close);
 }

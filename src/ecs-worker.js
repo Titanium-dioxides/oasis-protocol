@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {existsSync} from 'node:fs';
 
 const binary=fileURLToPath(new URL('../target/release/oasis-runtime'+(process.platform==='win32'?'.exe':''),import.meta.url));
-export async function startMotor({backend='auto',executable=binary}={}){
+export async function startMotor({backend='auto',executable=process.env.OASIS_RUNTIME_BIN||binary}={}){
   if(backend==='js'||(backend==='auto'&&!existsSync(executable)))return null;
   if(!['auto','rust'].includes(backend))throw Error('UNKNOWN_BACKEND');
   const child=spawn(executable,[],{stdio:['pipe','pipe','inherit'],windowsHide:true});

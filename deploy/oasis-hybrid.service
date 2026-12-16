@@ -1,0 +1,24 @@
+[Unit]
+Description=OASIS Hybrid native guest worlds
+After=network.target
+Before=oasis-public.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/oasis-hybrid-current
+ExecStart=/opt/oasis-test/bin/node examples/native-worlds/server.mjs
+Environment=PORT=4336 OASIS_NATIVE_BACKEND=rust
+Restart=on-failure
+RestartSec=3
+MemoryMax=384M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

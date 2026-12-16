@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>异界来客 · OASIS</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff;background:#132637;font:15px/1.6 system-ui,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none}section{position:fixed;left:6vw;top:50%;transform:translateY(-50%);background:#0e1c2de8;border:1px solid #c2efeb40;backdrop-filter:blur(14px);padding:32px;border-radius:16px;width:min(400px,88vw)}
+small{color:#a5f2db;letter-spacing:.18em}h1{font-weight:500;margin:10px 0;font-size:36px;letter-spacing:.1em}
+p{color:#cddbe1;margin:14px 0 20px}button,a{cursor:pointer;font:inherit;border:0;border-radius:8px;padding:10px 14px;background:#ccf8e9;color:#15343b;text-decoration:none;display:inline-block}
+a{color:#daf6ec;background:#c7e2ef19}output{display:block;color:#a9c4d6;margin:0 0 18px;font-size:13px}
+#action{position:fixed;bottom:12%;left:50%;transform:translateX(-50%);max-width:90%;background:#091c30ca;color:white;width:max-content}
+#aim{position:fixed;top:50%;left:50%;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 6px black;pointer-events:none}
+#pad{position:fixed;bottom:3%;left:4%;display:none;gap:6px}#pad button{touch-action:none}#pad button:last-child{margin-left:15px}
+[hidden]{display:none!important}@media(pointer:coarse){#pad{display:flex}#action{bottom:20%}}@media(max-height:460px){section{padding:13px}h1{font-size:24px}p{margin:6px 0}}
+</style>
+<div id="aim"></div><button id="action" hidden></button>
+<div id="pad" hidden><button data-key="KeyA">◀</button><button data-key="KeyW">▲</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button><button data-key="Space">跳</button><button id="menu">Ⅱ</button></div>
+<section><small>OASIS　/　HYBRID</small><h1>异界来客</h1>
+<output>正在连接…</output>
+<p>与悬浮的引路人交谈，点亮通往另一座世界的门。同行者也能使用你打开的门。</p>
+<p>WASD 移动，鼠标转向，空格跳跃。按 E 交谈或过门，Esc 返回菜单。触屏可滑动环视。</p>
+<button id="play" disabled>进入世界</button> <a target="_blank" rel="noopener" href="./">双人测试 ↗</a></section>
+<script type="module" src="./view.js"></script></html>

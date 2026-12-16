@@ -8,10 +8,15 @@ export const ENGINE_VIEW='oasis-engine-view/1.7.0';
 export function engineView(snapshot,known,generate=layout,settings){
   const {level,tiles,self}=snapshot;
   const keys=tiles??[0];
-  const sceneId=createHash('sha256').update(JSON.stringify([ENGINE_VIEW,level,keys,settings])).digest('hex').slice(0,32);
   const center=generate(level,snapshot.seed);
-  const available=doorway(center,self);
-  const response={...snapshot,sdk:ENGINE_VIEW,sceneId,near:available?.id??'',hint:available?.title??''};
+  const identity=[ENGINE_VIEW,level,keys,settings];
+  if(center.revision)identity.push(center.revision);
+  const sceneId=createHash('sha256').update(JSON.stringify(identity)).digest('hex').slice(0,32);
+  const {focus,...rest}=snapshot;
+  const available=doorway(center,self)??focus;
+  const locked=available&&snapshot.native?.target===available.id&&!snapshot.native.open;
+  const response={...rest,sdk:ENGINE_VIEW,sceneId,near:available?.id??'',
+    hint:locked?'先与'+snapshot.native.guide.name+'交谈':available?.title??''};
   if(known!==sceneId){
     if(settings)response.settings=settings;
     response.regions=keys.map((key,i)=>{

@@ -1,0 +1,6 @@
+[
+  {"title":"静观","format":"oasis-components/1.0.0","player":["action.look","action.settings"],"npcs":[]},
+  {"title":"步行探索","format":"oasis-components/1.0.0","player":["action.look","action.settings","action.move","action.activate"],"npcs":[]},
+  {"title":"无声守门人","format":"oasis-components/1.0.0","player":["action.choose"],"npcs":[{"ref":"keeper@1","components":["npc.action"]}]},
+  {"title":"混合角色","format":"oasis-components/1.0.0","player":["action.move","action.jump","action.talk"],"npcs":[{"ref":"keeper@1","components":["npc.action"]},{"ref":"post@1","components":["npc.dialogue"]},{"ref":"guide@1","components":["npc.action","npc.dialogue","npc.ai"]}]}
+]

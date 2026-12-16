@@ -314,6 +314,42 @@ impl World {
         Ok(world)
     }
 
+    /// Opt in after loading a Creator world. Bind its cast before accepting any requests.
+    /// Portal admission and player choices remain separate host operations.
+    pub fn with_components(mut self, plan: &crate::components::Plan) -> Result<Self> {
+        use crate::components::{Act, Talk};
+        ensure(
+            self.characters
+                .iter()
+                .filter(|r| !r.starts_with("traveler@"))
+                .count()
+                == plan.npcs.len()
+                && plan.npcs.keys().all(|r| self.characters.contains(r)),
+            "COMPONENT_CAST",
+            &self.id,
+        )?;
+        ensure(
+            !plan.player.has::<Talk>() || !self.capabilities.is_empty(),
+            "DIALOGUE_DISABLED",
+            &self.id,
+        )?;
+        for action in self.rules.actions.values() {
+            if action.actor != "traveler" {
+                ensure(
+                    plan.npcs.iter().any(|(r, a)| {
+                        r.split_once('@').is_some_and(|(id, _)| id == action.actor)
+                            && a.has::<Act>()
+                    }),
+                    "NPC_ACTION_DISABLED",
+                    &action.actor,
+                )?;
+            }
+        }
+        // This set is the whitelist used by World::dialogue, independent from replay.
+        self.characters.retain(|r| plan.can_talk(r));
+        Ok(self)
+    }
+
     pub fn id(&self) -> &str {
         &self.id
     }

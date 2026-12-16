@@ -4,6 +4,7 @@ import {mkdirSync,readFileSync,existsSync,writeFileSync,linkSync,unlinkSync} fro
 import {join} from 'node:path';
 import {ENGINE,releaseOf} from '../sdk/engine.js';
 import {SDK,validate,mesh,bundle,starter} from '../sdk/package.js';
+import {writeStory} from '../sdk/story.js';
 import {checkKey,address} from '../sdk/registry.js';
 import {digest,discover} from '../src/federation.js';
 
@@ -27,24 +28,33 @@ export function inspect(pkg){
   return {id:manifest.id,title:experience.title,version:manifest.version,
     author:world.credits[0].name,entry:manifest.entryLabel,sha256:pkg.sha256,
     faces:shape.indices.length/3,phases:Object.keys(experience.screens).length,
-    endings:Object.values(experience.screens).filter(s=>!s.actions.length).length,
-    guide:world.entries.find(e=>e.kind==='character'&&e.id!=='traveler').name,
+    endings:Object.values(experience.screens).filter(s=>!s.auto&&!s.actions.length).length,
+    npcs:experience.npcs?.length??1,events:Object.keys(world.rules.actions).length-1,
+    aiCount:experience.npcs?.filter(n=>n.mode==='ai').length??0,
+    talkCount:experience.npcs?.filter(n=>n.mode!=='silent').length??1,
+    guide:world.entries.find(e=>e.kind==='character'&&e.id!=='traveler'&&
+      (!experience.npcs||experience.npcs.some(n=>n.ref===e.id+'@'+e.version&&n.mode!=='silent')))?.name,
     dialogue:experience.dialogue,publicPlay:world.usage.allowed.includes('public-playtest')};
 }
 export function customize(input){
   const pkg=input.pkg??bundle(starter);
   ensure(!inspect(pkg).engine,'引擎项目请在本地修改。');
-  const data=structuredClone(pkg.data);
+  const data=input.story?writeStory(pkg.data,input.story):structuredClone(pkg.data);
   const {id,title,entry,intro,hint,author}=input;
-  ensure([id,title,entry,author,intro,hint].every(v=>field(v,300)),'请补全世界、署名与对话信息。');
+  ensure([id,title,entry,author,...(data.experience.dialogue?[intro,hint]:[])].every(v=>field(v,300)),'请补全世界、署名与对话信息。');
   ensure(!reserved.includes(id),'此世界 ID 已保留，请换一个。');
   data.world.world=data.manifest.id=id;
   data.manifest.entryLabel=entry;
   data.experience.title=title;
   data.world.entries.find(e=>e.kind==='place').name=title;
   if(!input.pkg)data.experience.subtitle=id.toUpperCase();
-  data.experience.dialogue.intro=intro;
-  data.experience.dialogue.hint=hint;
+  if(data.experience.dialogue){
+    Object.assign(data.experience.dialogue,{intro,hint});
+    if(data.experience.npcs){
+      Object.assign(data.experience.npcs.find(n=>n.mode!=='silent'),{intro,hint});
+      data.world.capabilities[0].fallback.line=hint;
+    }
+  }
   if(!input.pkg)data.world.credits[0].name=author;
   const output={format:SDK,sha256:digest(data),data};
   inspect(output);
@@ -84,7 +94,7 @@ export function openStore(dir,registryDir){
       const ref=token(),now=Date.now();
       const clean=meta.engine?pkg:{format:SDK,sha256:pkg.sha256,data:pkg.data};
       db.prepare('INSERT INTO submissions VALUES (?,?,?,?,?,?,?,?,?)').run(ref,meta.id,now,now,'pending',
-        JSON.stringify({...meta,creator,description,model,host}),JSON.stringify(clean),'',peer?JSON.stringify(peer):null);
+        JSON.stringify({...meta,creator,description,model:meta.aiCount?'npc':model,host}),JSON.stringify(clean),'',peer?JSON.stringify(peer):null);
       return summary(get(ref));
     },
     lookup(refs){

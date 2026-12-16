@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { Station, authorize, call, identity, head, requireThat, discover, validRun } from './federation.js';
 import { loadWorld } from './world.js';
 import { infer } from './model.js';
+import {scriptedLine} from '../sdk/story.js';
+import {compile} from '../sdk/components.js';
+import {aiDialogue,dialogueMemory,npcContext} from './npc-dialogue.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const staticFiles={
@@ -52,12 +55,14 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
   const seed=model||hall?null:template??readJson(join(root,'examples',node+'-v1.json'));
   requireThat(model||hall||seed.world===node,'NODE_WORLD');
   const station=model||hall?null:new Station(join(dir,node+'.sqlite'),seed,clock,policy);
-  const services=hall?['admit']:model?['character.dialogue/1']:['view','arrive','talk','export'];
+  const plan=presentation?.composition?compile(presentation.composition):null;
+  const services=hall?['admit']:model?['character.dialogue/1']:['view','arrive',...(!plan||plan.player.has('action.talk')?['talk']:[]),'export'];
   if(!model && node!=='fogharbor' && (relay || presentation)) services.push('journey');
   const me={node,keys,peers};
   const byName=id=>me.peers.find(p=>p.node===id);
   const descriptor=()=>({node,url:me.url,publicKey:keys.publicKey,release});
   let busy=0;
+  const memory=dialogueMemory();
   async function handle(op,input,from){
     if(hall){
       requireThat(op==='admit'&&from==='fogharbor','DENIED');
@@ -70,10 +75,11 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
       try{
         const part=performances?.[from];
         const endpoint=adapters?.[from]??adapter;
-        if(part && !endpoint){
+        const mode=part?.npcs?.find(n=>n.ref===input.character)?.mode;
+        if(mode==='ai')return await aiDialogue(input,from,endpoint,AbortSignal.timeout(8000));
+        if(part && (!endpoint||mode==='scripted')){
           const phase=input.facts.phase;
-          const line=/你是谁|名字|叫什么/.test(input.utterance)?part.dialogue.intro:
-            part.dialogue[phase]??(part.screens[phase].actions.length?part.dialogue.hint:part.screens[phase].line);
+          const line=scriptedLine(part,phase,input.character,input.utterance);
           return {line,emotion:'quiet'};
         }
         return await infer(input,endpoint,AbortSignal.timeout(3000));
@@ -87,15 +93,26 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
     }
     const {run}=input;
     validRun(run);
-    const {pkg}=station.snapshot(run);
+    const {pkg,timer:pendingTimer}=station.snapshot(run);
     const current=head(pkg);
     if(op==='view'){
       const result={...current,events:pkg.branches.find(b=>b.id==='main').events};
       if(presentation){
         const {title,subtitle,role,screens,labels,notes}=presentation;
         const screen=screens[current.facts.phase];
-        result.scene={title,subtitle,role,name:pkg.entries.find(e=>e.kind==='character'&&e.id!=='traveler').name,
+        result.scene={title,subtitle,role,name:pkg.entries.find(e=>e.kind==='character'&&e.id!=='traveler')?.name,
           line:screen.line,status:screen.status,choices:screen.actions.map(action=>({action,label:labels[action],hz:notes?.[action]}))};
+        if(presentation.npcs){
+          const cast=presentation.npcs.map(({ref,role,mode})=>({ref,role,mode,
+            name:pkg.entries.find(c=>c.id+'@'+c.version===ref).name}));
+          const npcs=cast.filter(n=>!plan||plan.canTalk(n.ref));
+          const active=npcs.find(c=>c.ref===screen.speaker);
+          Object.assign(result.scene,{npcs,speaker:active?.ref??'',name:active?.name??'旁白',role:active?.role??'场景描述',composition:presentation.composition});
+          if(screen.auto){
+            const action=screen.auto.action,actor=cast.find(c=>c.ref.split('@')[0]===pkg.rules.actions[action].actor);
+            result.scene.timer={label:labels[action],due:pendingTimer?.due,actor};
+          }
+        }
       }
       return result;
     }
@@ -111,13 +128,29 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
       return {pkg,film:loadWorld(withFilm).exportFilm(film.id),labels:presentation?.labels};
     }
     if(op==='talk'){
+      requireThat(!plan||plan.player.has('action.talk'),'DIALOGUE_DISABLED');
       requireThat(pkg.usage.allowed.includes('local-dialogue') && typeof input.text==='string' &&
         input.text.trim().length>0 && input.text.length<=256,'BAD_DIALOGUE');
-      const character=pkg.entries.find(e=>e.kind==='character'&&e.id!=='traveler');
+      const guide=pkg.entries.find(e=>e.kind==='character'&&e.id!=='traveler');
+      const character=input.character??(presentation?.screens[current.facts.phase]?.speaker||
+        presentation?.npcs?.find(n=>n.mode!=='silent')?.ref||guide.id+'@'+guide.version);
+      requireThat(!plan||plan.canTalk(character),'UNKNOWN_NPC');
+      requireThat(presentation?.npcs?presentation.npcs.some(n=>n.ref===character):
+        character===guide.id+'@'+guide.version,'UNKNOWN_NPC');
+      const person=presentation?.npcs?.find(n=>n.ref===character);
+      const ai=person?.mode==='ai',key=run+'/'+current.at+'/'+character;
       const reply=await loadWorld(pkg).dialogue({at:current.at,capability:pkg.capabilities[0].id,
-        character:character.id+'@'+character.version,utterance:input.text},
-        (data,signal)=>call(me,byName('voice'),'character.dialogue/1',data,signal));
-      return {...reply,at:current.at,model:reply.fallback?'fallback':'voice'};
+        character,utterance:input.text},
+        (data,signal)=>{
+          if(ai){
+            const name=pkg.entries.find(c=>c.id+'@'+c.version===character).name;
+            data.context=npcContext(presentation,person,name,data.facts.phase,memory.read(key));
+          }
+          return call(me,byName('voice'),'character.dialogue/1',data,signal);
+        });
+      if(reply.fallback&&presentation?.npcs)reply.output.line=scriptedLine(presentation,current.facts.phase,character,input.text);
+      if(ai&&!reply.fallback)memory.remember(key,input.text,reply.output.line);
+      return {...reply,at:current.at,model:reply.fallback?'fallback':ai?'ai':'voice'};
     }
     throw new Error('OPERATION');
   }
@@ -131,10 +164,11 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
     if(relay && receipt && op!=='art' && op!=='discover' && !localExport && !(op==='travel' && target===node)){
       requireThat(['view','talk','export','choose','travel'].includes(op),'OPERATION');
       return call(me,byName(receipt.world),'journey',{
-        op,run,at,world:target,destination:input.destination,action:input.action,stop:input.stop,text:input.text
-      },AbortSignal.timeout(5000));
+        op,run,at,world:target,destination:input.destination,action:input.action,stop:input.stop,text:input.text,character:input.character
+      },AbortSignal.timeout(op==='talk'?10000:5000));
     }
     if(op==='choose'){
+      requireThat(!plan||plan.player.has('action.choose'),'CHOICE_DISABLED');
       requireThat(target===node,'WRONG_WORLD');
       requireThat(!ticket,'ALREADY_LEFT');
       return station.choose(run,input.action,at);
@@ -168,7 +202,7 @@ export async function startNode({node,dir,port=0,adapter,template,clock,peers=[]
     requireThat(['view','talk','export'].includes(op),'OPERATION');
     if(op==='export' && input.stop && !localExport)requireThat(input.stop===receipt?.world,'NOT_VISITED');
     const away=receipt && input.source!==true && !localExport;
-    const args={run,text:input.text};
+    const args={run,text:input.text,character:input.character};
     const output=await (away?call(me,byName(receipt.world),op,args):handle(op,args,node));
     if(op==='view') return {...output,pending:!!ticket&&!receipt,receipt:receipt??arrival};
     return output;

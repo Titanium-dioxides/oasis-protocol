@@ -9,8 +9,13 @@ import {openStore,inspect,customize,ensure,LIMIT} from './store.js';
 
 export const VERSION='1.4.0';
 const prefix='/creator/';
-const assets=new Map(['index.html','hub.css','hub.js','art.js'].map(name=>[
+const assets=new Map(['index.html','hub.css','hub.js','art.js','editor.js','planner.js'].map(name=>[
   name,readFileSync(new URL('web/'+name,import.meta.url))]));
+assets.set('story.js',readFileSync(new URL('../sdk/story.js',import.meta.url)));
+assets.set('components.js',readFileSync(new URL('../sdk/components.js',import.meta.url)));
+for(const file of ['composition.js','component-catalog.json','component-presets.json']){
+  assets.set(file,readFileSync(new URL('../sdk/'+file,import.meta.url)));
+}
 const sdk=bundle(starter);
 const metadata=[
   {node:'fogharbor',title:'雾港站',subtitle:'FOG HARBOR',host:'origin',line:'停运七年的车站、一把铜钥匙和一封没有寄出的告别。',guide:'阿澄'},
@@ -34,11 +39,13 @@ async function live(game,dir){
     const data=pkg?.data,ui=data?.experience;
     return {node:w.node,title:w.title,version:w.version,subtitle:ui?.subtitle??w.node.toUpperCase(),
       host:pkg?.peer?'remote':'shared',line:ui?.screens[data.world.rules.actions[data.world.portals.arrivals[0].action].set.phase]?.line??'云汀站已接入此世界。',
-      guide:data?.world.entries.find(e=>e.kind==='character'&&e.id!=='traveler')?.name,
+      guide:data?.world.entries.find(e=>e.kind==='character'&&e.id!=='traveler'&&
+        (!ui?.npcs||ui.npcs.some(n=>n.ref===e.id+'@'+e.version&&n.mode!=='silent')))?.name,
       credit:data?.world.credits[0]?.name};
   }),...(view?.engineWorlds??[]).map(w=>({node:w.node,title:w.title,version:w.version??'1.0.0',subtitle:'GODOT 4 · '+w.node.toUpperCase(),
     host:w.remote?'remote':'shared',engine:'godot',credit:w.author,line:'从雾港星门进入，落点包括'+w.labels.join('、')+'。'}))].map(w=>({version:'1.0.0',...w,online:w.node==='fogharbor'?!!view:active.has(w.node)}));
-  return {worlds,voice:active.has('voice'),updated:Date.now(),connected:!!view};
+  const localPort=/^http:\/\/127\.0\.0\.1:(\d+)$/.exec(game)?.[1];
+  return {worlds,voice:active.has('voice'),updated:Date.now(),connected:!!view,localPort};
 }
 export async function startHub({dir=resolve('.oasis-hub'),registryDir=resolve('.oasis'),port=4188,adminPort=4189,
   game='http://127.0.0.1:4173'}={}){
@@ -88,7 +95,7 @@ export async function startHub({dir=resolve('.oasis-hub'),registryDir=resolve('.
       }
       const name=req.url.slice(prefix.length)||'index.html';
       if(req.method==='GET' && req.url.startsWith(prefix) && assets.has(name)){
-        const type=name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html';
+        const type=name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':name.endsWith('.css')?'text/css':'text/html';
         res.writeHead(200,{'content-type':type+'; charset=utf-8'});return res.end(assets.get(name));
       }
       if(req.url!==prefix+'api'||req.method!=='POST')return send(404,{error:'Not found'});

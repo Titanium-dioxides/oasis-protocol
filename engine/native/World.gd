@@ -53,6 +53,8 @@ var elapsed = 0.0
 var closing = false
 var start_level = 0
 var rebased = false
+var native_state = {}
+var guide_shape: MeshInstance3D
 
 func hud(label: Label, at: Vector2, size: int):
     label.position = at
@@ -419,6 +421,23 @@ func apply_snapshot(data: Dictionary):
             peers[key].queue_free()
             peers.erase(key)
     near_door = data.near
+    native_state = data.get("native",{})
+    interaction.text = "E   穿越"
+    if not native_state.is_empty():
+        var guide = native_state.guide
+        if not guide_shape:
+            guide_shape = MeshInstance3D.new()
+            guide_shape.mesh = SphereMesh.new()
+            guide_shape.material_override = StandardMaterial3D.new()
+            add_child(guide_shape)
+        guide_shape.position = Vector3(guide.x,1.48,guide.z)
+        guide_shape.material_override.albedo_color = Color("70ffe1") if native_state.open else Color("ffd184")
+        interaction.text = "E   "+str(data.hint)
+        interaction.position.x = 380
+    elif guide_shape:
+        guide_shape.queue_free()
+        guide_shape = null
+        interaction.position.x = 532
     hint.text = ("E    进入 "+str(data.hint)) if near_door != "" else ""
     if near_door == "" and not verify and not unified:
         if level == 0 and not rebased:

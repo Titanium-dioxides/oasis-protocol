@@ -10,13 +10,13 @@ export async function serve(source,{dir,host,port=0,url,adapter}){
   check(parent.node==='skypier' && node!=='echowell','Expected the skypier host identity and a custom world');
   checkKey(parent.publicKey);
   if(url)address(url);
-  const voice=await startNode({node:'voice',dir,adapter,performances:{[node]:pkg.data.experience}});
+  const voice=pkg.data.experience.dialogue?await startNode({node:'voice',dir,adapter,performances:{[node]:pkg.data.experience}}):null;
   let layer;
   try{
     layer=await startNode({node,dir,port,advertise:url,...layerConfig(pkg)});
-    voice.configure([{...layer.descriptor,allow:['character.dialogue/1']}]);
+    voice?.configure([{...layer.descriptor,allow:['character.dialogue/1']}]);
     layer.configure([{node:parent.node,publicKey:parent.publicKey,allow:['arrive','journey']},
-      {...voice.descriptor,allow:[]}]);
-    return {descriptor:layer.descriptor,close:async()=>Promise.all([layer.close(),voice.close()])};
-  }catch(e){await voice.close();throw e;}
+      ...(voice?[{...voice.descriptor,allow:[]}]:[])]);
+    return {descriptor:layer.descriptor,close:async()=>Promise.all([layer.close(),voice?.close()])};
+  }catch(e){await voice?.close();throw e;}
 }
